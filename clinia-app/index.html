@@ -477,6 +477,31 @@ a.btn{text-decoration:none;color:inherit}a.btn.primary{color:var(--on-accent)}a.
 .mov .amt small{display:block;font-weight:600;color:var(--ink-3);font-size:.72rem}
 .demo-note{display:flex;gap:10px;padding:12px 14px;border-radius:var(--r-sm);background:var(--warn-soft);color:var(--warn);font-size:.84rem;font-weight:600}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- iPad e schermi grandi: barra laterale, contenuto centrato, finestre al centro ---------- */
+@media (min-width:768px){
+  #app{max-width:none;border-left:0;border-right:0}
+  .screen:has(>.tabbar){flex-direction:row-reverse}
+  .screen:has(>.tabbar)>.tabbar{display:flex;flex-direction:column;justify-content:flex-start;gap:6px;width:108px;flex:none;border-top:0;border-right:1px solid var(--line);
+    padding:calc(24px + env(safe-area-inset-top,0px)) 8px calc(16px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));overflow-y:auto}
+  .screen:has(>.tabbar)>.tabbar .tab{padding:12px 4px;border-radius:14px;font-size:.8rem}
+  .screen:has(>.tabbar)>.tabbar .tab.on{background:var(--accent-soft)}
+  .screen:has(>.tabbar)>.content>.pad{max-width:1040px;margin:0 auto;padding:32px 40px 48px}
+  .screen:not(:has(>.tabbar)){width:100%;max-width:820px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);background:var(--bg)}
+  #app{background:var(--bg-2)}
+  .screen:not(:has(>.tabbar)) .pad{padding-left:32px;padding-right:32px}
+  .stack:has(>.doc ~ .doc){display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+  .stack:has(>.doc ~ .doc)>:not(.doc){grid-column:1/-1}
+  .stack:has(>.doc ~ .doc)>.doc{height:100%}
+  .shade{align-items:center;justify-content:center}
+  .sheet{max-width:620px;max-height:86%;border-radius:24px;padding-bottom:24px}
+  .stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .toast{bottom:40px}
+}
+@media (min-width:1100px){
+  .screen:has(>.tabbar)>.content>.pad{max-width:1120px}
+  .stack:has(>.doc ~ .doc){grid-template-columns:repeat(3,1fr)}
+}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">

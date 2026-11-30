@@ -1568,15 +1568,15 @@ const ATTREZZATURE={ecografo:{nome:"Ecografo Samsung HS40",breve:"Ecografo",stan
 const percStudio=id=>{const r=room(id),l=attrDi(r).map(a=>a.perc).filter(x=>x!=null);return l.length?Math.max(...l):PERC_BASE};
 const modalita=id=>(S.modalita&&S.modalita[id])||"fitto";
 const tarC=c=>c&&c.tariffa!=null?c.tariffa:CANONE_ORA; // tariffa salvata nel pacchetto: se cambia, il passato non cambia (modulo 01)
-const compC=c=>r2(c.ore*tarC(c));
+const compC=c=>c.stato==="rifiutata"?0:r2((c.oreComp!=null?c.oreComp:c.ore)*tarC(c)); // ore soggette a compenso (approvate da FPM) × tariffa bloccata
 const compensoDi=id=>r2(S.crediti.filter(c=>c.docId===id&&c.stato==="confermata").reduce((t,c)=>t+compC(c),0));
 const oreAccreditate=id=>r2(S.crediti.filter(c=>c.docId===id&&c.stato==="confermata").reduce((t,c)=>t+c.ore,0));
-const oreInAttesa=id=>r2(S.crediti.filter(c=>c.docId===id&&c.stato==="richiesta").reduce((t,c)=>t+c.ore,0));
+const oreInAttesa=id=>r2(S.crediti.filter(c=>c.docId===id&&(c.stato==="richiesta"||c.stato==="attesa_pag")).reduce((t,c)=>t+c.ore,0));
 // Pacchetti di ore firmati con Clinia: mensile, settimanale, a ore o ore libere (società). Il contatore scala da solo
 // man mano che i turni prenotati nella stanza finiscono; un nuovo pacchetto (rinnovo) fa ripartire il contatore.
 const PACCHETTI={mensile:"Mensile",settimanale:"Settimanale",ore:"A ore",libere:"Ore libere"};
 function scadenzaDi(tipo,inizio){if(tipo==="mensile"){const d=parseD(inizio);d.setMonth(d.getMonth()+1);return dstr(d)}if(tipo==="settimanale")return addDays(inizio,7);return null}
-const pacchetto=id=>S.crediti.filter(c=>c.docId===id&&c.stato==="confermata"&&!c.chiuso).sort((a,b)=>(b.confAt||0)-(a.confAt||0))[0]||null;
+const pacchetto=id=>S.crediti.filter(c=>c.docId===id&&c.stato==="confermata"&&!c.chiuso&&!c.sospeso).sort((a,b)=>(b.confAt||0)-(a.confAt||0))[0]||null;
 const inFinestra=(c,ds)=>ds>=(c.inizio||"0000-00-00")&&(!c.scadenza||ds<c.scadenza);
 const oreTurnoB=b=>(toMin(b.end)-toMin(b.start))/60;
 function oreUso(id){const c=pacchetto(id),z={c:null,ore:0,trascorse:0,pianificate:0,residue:0,libere:0,scaduto:false};if(!c)return z;
@@ -2784,15 +2784,15 @@ const FORMS={
     const tipo=f.tipo.value||"ore",inizio=f.inizio.value||today(),nm=doc(id).name;
     {const mx=tipo==="settimanale"?oreSettimanaMax():tipo==="mensile"?Math.round(oreSettimanaMax()*4.35):0;if(mx&&ore>mx)return err.textContent=`Troppe ore per un pacchetto ${PACCHETTI[tipo].toLowerCase()}: al massimo ${mx} con gli orari di apertura di Clinia.`}
     if(f.data.value&&f.data.value>today())return err.textContent="La data del contratto non può essere nel futuro.";
-    const c={id:uid(),docId:id,tipo,ore:r2(ore),inizio,scadenza:scadenzaDi(tipo,inizio),data:f.data.value||today(),stato:"confermata",da:"clinia",tariffa:CANONE_ORA,at:Date.now(),file:file?file.name:null};
+    const c={id:uid(),docId:id,tipo,ore:r2(ore),inizio,scadenza:scadenzaDi(tipo,inizio),data:f.data.value||today(),stato:"attesa_pag",da:"clinia",tariffa:CANONE_ORA,at:Date.now(),file:file?file.name:null};
     UI.doppia={titolo:"Confermi il pacchetto?",testo:`<b>${esc(nm)}</b>: pacchetto ${esc(PACCHETTI[tipo].toLowerCase())} di <b>${oreFmt(c.ore)}</b> dal ${new Date(inizio).toLocaleDateString("it-IT")}${c.scadenza?` al ${new Date(addDays(c.scadenza,-1)).toLocaleDateString("it-IT")}`:""}${file?", con il contratto firmato":", senza contratto allegato"}.`,
-      testo2:`Le ${oreFmt(c.ore)} diventano attive subito nell’app di ${esc(nm)}. Confermi definitivamente?`,
+      testo2:`Compenso FPM: ${oreFmt(c.ore)} × ${eur(CANONE_ORA)} = <b>${eur(compC(c))}</b>. Il pacchetto si attiva quando FPM conferma il pagamento. Confermi definitivamente?`,
       fn:async()=>{if(file&&!(await IDB.set("contr:"+c.id,{name:file.name,blob:file})))return toast("Non riesco a salvare il contratto su questo dispositivo.");
-        c.confAt=Date.now();if(UI.scan)delete UI.scan[id];S.crediti.push(c);logA("Pacchetto attivato",`${nm} · ${PACCHETTI[tipo]} ${oreFmt(c.ore)}`);
-        const ac=S.accessi[id];if(ac&&ac.stato==="attesa"){ac.stato="approvato";ac.confAt=Date.now()}
-        addNotif("spec:"+id,"ore","Ore attive",`Clinia ha attivato il tuo pacchetto ${PACCHETTI[tipo].toLowerCase()} di ${oreFmt(c.ore)}: scalano a ogni stanza che prenoti.`);
-        notifFPM("ore","Nuovo pacchetto attivo",`${nm}: ${PACCHETTI[tipo]} ${oreFmt(c.ore)} → compenso ${eur(compC(c))}${file?" · contratto allegato":""}.`);
-        save();f.reset();toast("Pacchetto attivo");render()}};
+        c.regAt=Date.now();if(UI.scan)delete UI.scan[id];S.crediti.push(c);logA("Contratto registrato",`${nm} · ${PACCHETTI[tipo]} ${oreFmt(c.ore)} · compenso ${eur(compC(c))}`);
+        const rinn=S.crediti.some(x=>x.id!==c.id&&x.docId===id&&x.stato==="confermata"),soc=(doc(id)||{}).kind==="societa";
+        addNotif("spec:"+id,"ore","Il tuo contratto è stato registrato","Il tuo pacchetto orario è in attesa di attivazione.");
+        notifFPM("ore",soc?`L’azienda ${nm} ha ${rinn?"rinnovato il contratto":"sottoscritto un nuovo contratto"}`:`Il ${nm} ha ${rinn?"rinnovato il proprio contratto":"sottoscritto un nuovo contratto"}`,`Pacchetto di ${oreFmt(c.ore)}. Compenso FPM maturato: ${eur(compC(c))}${file?" · contratto allegato":""}.`);
+        sincLedger();save();f.reset();UI.cliSeg="banca";ACT.pagaFpm({v:"pacchetti"});toast("Contratto registrato: ora paga FPM per attivarlo");render()}};
     UI.sheet={type:"doppia",step:1};render()},
   fissoAnnuo:f=>{const v=String(f.importo.value).trim(),n=v?parseFloat(v.replace(/\./g,"").replace(",",".")):0;if(v&&!(n>=0))return toast("Scrivi l’importo, per esempio 1.200");S.fpm.fissoAnnuo=r2(n);save();toast(n?`Compenso fisso annuale: ${eur(n)}`:"Compenso fisso annuale: da concordare");render()},
   creditoFpm:f=>{const id=f.dataset.id,ore=parseFloat(String(f.ore.value).replace(",","."));if(!(ore>0&&ore<=2000))return toast("Scrivi le ore da accreditare, per esempio 50.");
@@ -3111,11 +3111,11 @@ function cestinoRipristina(id){const x=S.cestino.find(y=>y.id===id);if(!x)return
 /* ---------- 23 · Registro compensi FPM: si aggiunge, non si cancella ---------- */
 function sincLedger(){let ch=false;const has=(ref,t)=>S.ledger.some(l=>l.ref===ref&&l.tipo===t);
   for(const c of S.crediti){
-    if((c.stato==="confermata"||c.stato==="annullato")&&c.confAt&&!has(c.id,"compenso")){S.ledger.push({id:uid(),ref:c.id,tipo:"compenso",docId:c.docId,ore:c.ore0??c.ore,tariffa:tarC(c),importo:r2((c.ore0??c.ore)*tarC(c)),at:c.confAt});ch=true}
+    if((c.stato==="confermata"||c.stato==="annullato"||c.stato==="attesa_pag")&&(c.confAt||c.regAt)&&!has(c.id,"compenso")){const o=c.oreComp!=null?c.oreComp:(c.ore0??c.ore);S.ledger.push({id:uid(),ref:c.id,tipo:"compenso",docId:c.docId,ore:o,tariffa:tarC(c),importo:r2(o*tarC(c)),at:c.regAt||c.confAt});ch=true} // compenso maturato alla registrazione del contratto (52.8)
     if(c.stato==="annullato"&&has(c.id,"compenso")&&!has(c.id,"storno")){const o=S.ledger.filter(l=>l.ref===c.id).reduce((t,l)=>t+l.ore,0);S.ledger.push({id:uid(),ref:c.id,tipo:"storno",docId:c.docId,ore:-o,tariffa:tarC(c),importo:r2(-o*tarC(c)),at:c.annullatoAt||Date.now()});ch=true}}
   return ch}
 const ledgerTot=(f=()=>true)=>r2(S.ledger.filter(f).reduce((t,l)=>t+l.importo,0));
-const compensoAtteso=()=>r2(S.crediti.filter(c=>c.stato==="confermata").reduce((t,c)=>t+compC(c),0));
+const compensoAtteso=()=>r2(S.crediti.filter(c=>c.stato==="confermata"||c.stato==="attesa_pag").reduce((t,c)=>t+compC(c),0));
 
 /* ---------- Controlli automatici (ogni minuto) ---------- */
 function v2Controlli(){v2Init();let ch=sincLedger();const now=Date.now(),oggi=today();
@@ -3131,10 +3131,10 @@ function v2Controlli(){v2Init();let ch=sincLedger();const now=Date.now(),oggi=to
   if(new Date().getMonth()===11&&an>=2027&&fissoAnnuo()>0&&!S.fissoPagato[an])for(const g of [1,20])if(gg>=g&&!S.cfg["fissoAvv"+an+"-"+g]){S.cfg["fissoAvv"+an+"-"+g]=1;ch=true;
     addNotif("titolare","pagamento_fpm","Compenso fisso annuale FPM",`Entro il 31 dicembre: ${eur(fissoAnnuo())} netti a FPM WebDesignTech per il ${an}.`);notifFPM("pagamento_fpm","Fisso annuale da incassare",`${eur(fissoAnnuo())} da Clinia per il ${an}.`)}
   // 36 · riepilogo giornaliero per FPM (in app; per e-mail quando attiviamo il servizio)
-  if(cfg("riepData","")!==oggi){S.cfg.riepData=oggi;ch=true;const ieri=addDays(oggi,-1),ts=x=>x&&stampDi(x).startsWith(ieri);
+  if(cfg("riepData","")!==oggi&&new Date().getHours()>=22){S.cfg.riepData=oggi;ch=true;const ieri=oggi,ts=x=>x&&stampDi(x).startsWith(ieri);
     const pac=S.crediti.filter(c=>ts(c.confAt)),ore=r2(allBookings().filter(b=>b.date===ieri&&b.doctorId!==OWNER.doctorId).reduce((t,b)=>t+oreTurnoB(b),0));
     const tk=S.ticket.filter(t=>t.stato!=="chiuso").length,er=S.errori.filter(e=>stampDi(e.at).startsWith(ieri)).length;
-    if(S.log.length||pac.length||ore)notifFPM("riepilogo","Riepilogo di ieri",`${pac.length} pacchetti nuovi (${eur(r2(pac.reduce((t,c)=>t+compC(c),0)))}) · ${oreFmt(ore)} di stanze usate · ${tk} richieste di assistenza aperte · ${er} errori dell’app.`)}
+    if(S.log.length||pac.length||ore)notifFPM("riepilogo","Riepilogo di oggi (ore 22)",`${pac.length} pacchetti nuovi (${eur(r2(pac.reduce((t,c)=>t+compC(c),0)))}) · ${oreFmt(ore)} di stanze usate · ${tk} richieste di assistenza aperte · ${er} errori dell’app.`)}
   if(ch)save();return ch}
 const _controllaOre=controllaOre;controllaOre=function(){const a=_controllaOre(),b=v2Controlli();return a||b};
 
@@ -3149,7 +3149,7 @@ document.addEventListener("change",e=>{const el=e.target;if(!el||el.type!=="file
     if(!tipoOk||ext||f.size>15*1024*1024){e.stopImmediatePropagation();e.preventDefault();el.value="";toast(f.size>15*1024*1024?"File troppo grande: massimo 15 MB.":"Tipo di file non ammesso: solo foto (JPG, PNG, HEIC) e PDF.");return}}},true);
 
 /* ---------- 51 · Anteprima oscurata quando l’app va in secondo piano ---------- */
-(function(){const st=document.createElement("style");st.textContent="body.v2-velo #app{filter:blur(18px)}.chipw{display:flex;flex-wrap:wrap;gap:8px}";document.head.appendChild(st);
+(function(){const st=document.createElement("style");st.textContent="body.v2-velo #app{filter:blur(18px)}body.v2-velo::after{content:'Schermata protetta. L’acquisizione e la riproduzione non autorizzata dei contenuti non sono consentite.';position:fixed;inset:0;display:grid;place-items:center;padding:32px;text-align:center;font:600 18px/1.4 system-ui,sans-serif;color:#fff;background:rgba(15,27,38,.55);z-index:999}.chipw{display:flex;flex-wrap:wrap;gap:8px}";document.head.appendChild(st);
   document.addEventListener("visibilitychange",()=>{document.body.classList.toggle("v2-velo",document.hidden&&logged())});
   addEventListener("pagehide",()=>{if(logged())document.body.classList.add("v2-velo")});addEventListener("pageshow",()=>document.body.classList.remove("v2-velo"))})();
 
@@ -3480,7 +3480,7 @@ v2form("segreteria",f=>{const err=$("#sg-err"),id=f.doc.value,ds=f.data.value,t=
   logA("Visita prenotata dalla segreteria",`${docNome(id)} · ${ds} ${t}`);save();f.reset();toast(`Visita fissata per ${nome}`);render()});
 v2form("rettifica",f=>{const c=S.crediti.find(x=>x.id===f.c.value),o=numIt(f.ore.value),mo=f.motivo.value.trim();if(!c)return toast("Scegli il pacchetto");if(!o||!isFinite(o))return toast("Scrivi le ore, per esempio -2 oppure 3");if(mo.length<3)return toast("Scrivi il motivo");if(c.ore+o<0)return toast("Le ore del pacchetto non possono andare sotto zero");
   const imp=r2(o*tarC(c));UI.doppia={titolo:"Registrare la rettifica?",testo:`<b>${esc(docNome(c.docId))}</b>: ${o>0?"+":""}${String(o).replace(".",",")} h sul pacchetto di ${oreFmt(c.ore)}. Motivo: ${esc(mo)}.`,testo2:`Il compenso FPM cambia di ${eur(imp)} (tariffa del pacchetto ${eur(tarC(c))}/h). Confermi?`,
-    fn:()=>{if(c.ore0==null)c.ore0=c.ore;c.ore=r2(c.ore+o);S.rettifiche.push({id:uid(),cId:c.id,docId:c.docId,ore:o,motivo:mo,at:Date.now(),da:isFpm()?"FPM":"Clinia"});
+    fn:()=>{if(c.ore0==null)c.ore0=c.ore;c.ore=r2(c.ore+o);if(c.oreComp!=null)c.oreComp=Math.max(0,r2(c.oreComp+o));S.rettifiche.push({id:uid(),cId:c.id,docId:c.docId,ore:o,motivo:mo,at:Date.now(),da:isFpm()?"FPM":"Clinia"});
       S.ledger.push({id:uid(),ref:c.id,tipo:"rettifica",docId:c.docId,ore:o,tariffa:tarC(c),importo:imp,motivo:mo,at:Date.now()});
       addNotif("spec:"+c.docId,"ore","Ore del pacchetto corrette",`${o>0?"+":""}${String(o).replace(".",",")} h: ${mo}.`);notifFPM("ore","Rettifica ore",`${docNome(c.docId)}: ${o>0?"+":""}${String(o).replace(".",",")} h (${eur(imp)}) · ${mo}`);logA("Rettifica ore",`${docNome(c.docId)} · ${o} h · ${mo}`);save();toast("Rettifica registrata");render()}};UI.sheet={type:"doppia",step:1};render()});
 v2form("rimborso",f=>{const nome=f.nome.value.trim(),imp=numIt(f.importo.value);if(nome.length<3)return toast("Scrivi il paziente");if(!(imp>0))return toast("Scrivi l’importo");if(f.metodo.value==="Contanti"&&imp>=5000)return toast("Sopra il limite per i contanti");
@@ -3517,75 +3517,114 @@ app.addEventListener("change",async e=>{const el=e.target,k=el.dataset.change;if
 });
 
 /* =====================================================================
-   MODULO 52 · Banca di Clinia, pagamenti a FPM, importazione Excel, attivazione controllata (30/11/2026)
-   Collegamento diretto alle API Intesa Sanpaolo (SmartHub, SCT Inst): da autorizzare, nessun servizio attivato.
-   Fino ad allora: bonifico istantaneo dall'app della banca + conferma manuale di FPM.
+   MODULO 52 DEFINITIVO · Banca, compensi FPM, Excel, attivazione controllata (30/11/2026)
+   · Clinia → FPM con bonifico istantaneo; FPM conferma l'accredito. API Intesa (SmartHub): da autorizzare.
+   · Nessun pacchetto nuovo è attivo prima della conferma FPM del compenso.
+   · Architettura multibanca: ogni banca è un "fornitore" con le stesse funzioni.
+   · Regole lato server: supabase/migrazione-025-pagamenti-fpm-attivazione.sql
    ===================================================================== */
 const ABI_BANCHE={"03069":"Intesa Sanpaolo","02008":"UniCredit","05034":"Banco BPM","01030":"Monte dei Paschi di Siena","05387":"BPER Banca","05385":"Banca Popolare di Puglia e Basilicata","07601":"Poste Italiane (BancoPosta)","03015":"FinecoBank","03268":"Banca Sella","03032":"Credem","05696":"Banca Popolare di Sondrio","05424":"Banca Popolare di Bari","03062":"Banca Mediolanum","03111":"UBI Banca (oggi Intesa Sanpaolo)","01005":"BNL BNP Paribas","06230":"Crédit Agricole Italia","03104":"Deutsche Bank","03440":"Banco di Desio"};
+// 52.17 · fornitori bancari: si aggiunge una banca senza riscrivere l'app
+const FORNITORI_BANCA={
+  manuale:{nome:"Bonifico istantaneo dall’app della banca",attivo:true,api:false},
+  intesa_smarthub:{nome:"Intesa Sanpaolo SmartHub · API SCT Inst",attivo:false,api:true,abi:"03069",nota:"Richiede adesione di Clinia, registrazione dell’app e un server per i certificati. Costi da chiedere alla banca."}};
 const ibanPulito=v=>String(v||"").replace(/\s/g,"").toUpperCase();
+const ibanBello=v=>ibanPulito(v).replace(/(.{4})/g,"$1 ").trim();
 function bancaDaIban(v){v=ibanPulito(v);if(!v.startsWith("IT")||v.length!==27)return null;const abi=v.slice(5,10);return ABI_BANCHE[abi]||(abi.startsWith("08")?"Banca di Credito Cooperativo":null)}
-function v52Init(){if(!S.banca)S.banca={api:"non",storia:[]};if(!S.pagFpm)S.pagFpm=[];if(!S.attiv)S.attiv={};if(!S.assegnazioni)S.assegnazioni={};if(!S.modalita)S.modalita={}}
+function v52Init(){if(!S.banca)S.banca={api:"non"};if(!S.pagFpm)S.pagFpm=[];if(!S.attiv)S.attiv={};if(!S.assegnazioni)S.assegnazioni={};if(!S.modalita)S.modalita={};if(!S.ibanLog)S.ibanLog=[]}
 v52Init();
 const ibanClinia=()=>ibanPulito((S.payAcc.clinia&&S.payAcc.clinia.iban)||"");
-// Stati con i colori richiesti: verde operativo, giallo in corso, rosso errore, grigio non configurato
 const STATO_COL={verde:"#2e9e5b",giallo:"#d9a13b",rosso:"#c8443a",grigio:"#9aa5ae"};
 const pallino=(c,t,x="")=>`<div class="row small" style="gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:8px"><i style="width:12px;height:12px;border-radius:12px;background:${STATO_COL[c]};flex:none;margin-top:5px"></i><span style="flex:1"><b>${t}</b>${x?`<span class="tiny" style="display:block">${x}</span>`:""}</span></div>`;
+const MSG_ATTIVAZIONE="Per completare l’attivazione di CLINIA, configurare il collegamento bancario e procedere al pagamento iniziale dei compensi FPM.";
 function statiBanca(){v52Init();const ib=ibanClinia(),ok=ib&&ibanOk(ib),banca=ok?bancaDaIban(ib):null,b=S.banca;
   return{
-    iban:!ib?["grigio","IBAN non inserito","Tocca “Inserisci IBAN”."]:ok?["verde","IBAN valido",`${esc((S.payAcc.clinia||{}).holder||CLINIC.ragione)} · ${esc(ib.replace(/(.{4})/g,"$1 ").trim())}`]:["rosso","IBAN non valido","Controlla lettere e cifre."],
-    banca:!ok?["grigio","Banca","Si riconosce dall’IBAN."]:banca?["verde","Banca riconosciuta: "+esc(banca),"Riconosciuta dal codice ABI dell’IBAN."]:["giallo","Banca da verificare","Codice ABI non in elenco: inserisci il nome a mano."],
-    istant:!ok?["grigio","Bonifici istantanei","Si verificano dopo l’IBAN."]:!b.istantAt?["giallo","Bonifici istantanei da verificare","Tocca “Verifica bonifici istantanei”."]:ib.startsWith("IT")?["verde","Bonifici istantanei disponibili","Dal 9 ottobre 2025 tutte le banche dell’area euro devono inviarli (Regolamento UE 2024/886), allo stesso prezzo dei bonifici normali. Marco li usa già."]:["giallo","Bonifici istantanei da confermare con la banca",""],
-    api:b.api==="autorizzato"?["verde","Collegamento diretto con la banca attivo",""]:b.api==="richiesta"?["giallo","Collegamento diretto (API) da autorizzare",`Richiesta del ${dataIt(b.apiAt)}: serve l’adesione di Clinia a Intesa Sanpaolo SmartHub e l’ok di FPM per eventuali costi.`]:["grigio","Collegamento diretto (API) non configurato","Non serve per partire: si paga con bonifico istantaneo e FPM conferma."],
-    servizio:ok?(b.api==="autorizzato"?["verde","Pagamenti a FPM automatici",""]:["verde","Pagamenti a FPM operativi","Con bonifico istantaneo dall’app di Intesa Sanpaolo e conferma di FPM."]):["grigio","Pagamenti a FPM","Si attivano con l’IBAN."]}}
+    iban:!ib?["grigio","IBAN non inserito","Tocca “Inserisci IBAN”."]:ok?["verde","IBAN valido",`${esc((S.payAcc.clinia||{}).holder||CLINIC.ragione)} · ${esc(ibanBello(ib))}`]:["rosso","IBAN non valido","Controlla lettere e cifre."],
+    banca:!ok?["grigio","Banca","Si riconosce dall’IBAN."]:banca?["verde","Banca riconosciuta: "+esc(banca),"Dal codice ABI dell’IBAN."]:["giallo","Banca da verificare","Codice ABI non in elenco."],
+    istant:!ok?["grigio","Bonifici istantanei","Si verificano dopo l’IBAN."]:ib.startsWith("IT")?["verde","Bonifici istantanei disponibili","Obbligatori per tutte le banche dell’area euro dal 9/10/2025 (Reg. UE 2024/886), allo stesso prezzo dei bonifici normali."]:["giallo","Bonifici istantanei da verificare con la banca",""],
+    api:b.api==="autorizzato"?["verde","Collegamento API autorizzato",""]:b.api==="richiesta"?["giallo","Collegamento API da autorizzare",`Richiesta del ${dataIt(b.apiAt)}: adesione a Intesa SmartHub e ok di FPM sui costi.`]:["grigio","Collegamento API non disponibile","Non ancora configurato. Non serve per partire."],
+    servizio:b.api==="autorizzato"?["verde","Pagamenti tramite collegamento bancario",""]:ok?["verde","Pagamenti con bonifico istantaneo e conferma FPM","Il collegamento diretto non è attivo: Marco paga dall’app della banca."]:["grigio","Servizio bancario non configurato",""]}}
 
-/* ---------- Compensi FPM: quanto è dovuto, pagato, in attesa ---------- */
-const pagConfermati=()=>r2(S.pagFpm.filter(p=>p.stato==="confermato").reduce((t,p)=>t+p.importo,0)+Object.values(S.pag||{}).filter(p=>p.conf).reduce((t,p)=>t+(p.importo||0),0));
-const pagInAttesa=()=>r2(S.pagFpm.filter(p=>p.stato==="attesa").reduce((t,p)=>t+p.importo,0));
-const daPagareFpm=()=>Math.max(0,r2(ledgerTot()-pagConfermati()-pagInAttesa()));
+/* ---------- 52.8 · Compensi ---------- */
+const compDovutoC=c=>compC(c);                 // ore soggette a compenso × tariffa bloccata
+const pendenti=()=>S.crediti.filter(c=>c.stato==="attesa_pag");
+const inPagamento=id=>S.pagFpm.some(p=>p.crediti&&p.crediti.includes(id)&&["disposto","ricevuto","alternativo"].includes(p.stato));
+const STATI_PAG={disposto:["giallo","Pagamento disposto · da verificare"],elaborazione:["giallo","Pagamento in elaborazione"],ricevuto:["verde","Pagamento ricevuto"],alternativo:["verde","Pagamento alternativo confermato"],parziale:["giallo","Pagamento parziale"],rifiutato:["rosso","Pagamento rifiutato"],fallito:["rosso","Pagamento fallito"]};
+const pagRicevuti=()=>r2(S.pagFpm.filter(p=>p.stato==="ricevuto"||p.stato==="alternativo"||p.stato==="parziale").reduce((t,p)=>t+p.importo,0)+Object.values(S.pag||{}).filter(p=>p.conf).reduce((t,p)=>t+(p.importo||0),0));
+const pagAlternativi=()=>r2(S.pagFpm.filter(p=>p.stato==="alternativo").reduce((t,p)=>t+p.importo,0));
+const pagInAttesa=()=>r2(S.pagFpm.filter(p=>p.stato==="disposto").reduce((t,p)=>t+p.importo,0));
+const daRicevere=()=>Math.max(0,r2(ledgerTot()-pagRicevuti()));
+function statoPacchetto(c){if(c.stato==="attesa_pag")return["giallo","In attesa di attivazione"];if(c.stato==="annullato")return["grigio","Annullato"];if(c.stato!=="confermata")return["grigio",c.stato];
+  if(c.sospeso)return["rosso","Sospeso"];if(c.chiuso)return["grigio","Chiuso"];const att=pacchetto(c.docId);if(att&&att.id!==c.id)return["grigio","Rinnovato"];const u=oreUso(c.docId);return u.residue<=0||u.scaduto?["rosso","Esaurito"]:["verde","Attivo"]}
 
-/* ---------- 52.6 · Attivazione controllata dell’area Clinia ---------- */
-function condizioniAttivazione(){v52Init();const ib=ibanClinia();
-  return[["IBAN di Clinia inserito e valido",!!(ib&&ibanOk(ib))],["File Excel dei medici caricato",!!S.attiv.excel],["Pagamento iniziale a FPM ricevuto (confermato da FPM)",S.pagFpm.some(p=>p.tipo==="iniziale"&&p.stato==="confermato")]]}
-const cliniaAttiva=()=>{v52Init();return !!S.attiv.sblocco||condizioniAttivazione().every(c=>c[1])};
-function controllaAttivazione(){if(S.attiv.attivataAt||!cliniaAttiva())return;S.attiv.attivataAt=Date.now();logA("Area Clinia attivata",S.attiv.sblocco?"sblocco straordinario FPM":"condizioni completate");
-  addNotif("titolare","attivazione","Clinia App è operativa","Tutte le funzioni di Clinia sono ora attive.");notifFPM("attivazione","Area Clinia attivata",S.attiv.sblocco?"Con sblocco straordinario.":"IBAN, Excel e pagamento iniziale completati.");save()}
+/* ---------- 52.6 · Attivazione controllata ---------- */
+const exApprovato=()=>!!(S.attiv.excel&&S.attiv.excel.approvatoAt);
+const creditiIniziali=()=>S.attiv.excel?S.crediti.filter(c=>(S.attiv.excel.crediti||[]).includes(c.id)):[];
+const dovutoIniziale=()=>r2(creditiIniziali().filter(c=>c.stato==="attesa_pag").reduce((t,c)=>t+compDovutoC(c),0));
+function condizioniAttivazione(){v52Init();return[["File Excel dei medici caricato",!!S.attiv.excel],["Riepilogo iniziale approvato da FPM",exApprovato()],["Pagamento iniziale dei compensi FPM ricevuto e confermato",exApprovato()&&dovutoIniziale()===0]]}
+const cliniaAttiva=()=>{v52Init();return !!S.attiv.attivataAt};
+const modoOperativo=()=>!cliniaAttiva()?["grigio","Collegamento bancario non ancora configurato · area Clinia in attivazione"]:S.attiv.modo==="banca"?["verde","CLINIA operativa mediante collegamento bancario"]:["verde","CLINIA operativa mediante autorizzazione straordinaria FPM"];
+function attivaClinia(modo){if(S.attiv.attivataAt)return;S.attiv.attivataAt=Date.now();S.attiv.modo=modo;logA("Area Clinia attivata",modo==="banca"?"collegamento bancario":"autorizzazione FPM");
+  addNotif("titolare","attivazione","L’area operativa CLINIA è stata attivata","Tutte le funzioni di Clinia sono ora disponibili.");
+  notifFPM("attivazione",modo==="banca"?"Area CLINIA attivata":"L’area operativa CLINIA è stata sbloccata mediante autorizzazione FPM",`Compensi iniziali saldati.`)}
+function controllaAttivazione(){if(!S.attiv.attivataAt&&condizioniAttivazione().every(c=>c[1]))attivaClinia(S.banca.api==="autorizzato"?"banca":"straordinaria")}
 
-/* ---------- Area Banca e FPM (Clinia) ---------- */
-function bancaClinia(){v52Init();const st=statiBanca(),attiva=cliniaAttiva(),ro=isFpm()?"disabled":"",dp=daPagareFpm(),ex=S.attiv.excel,iniz=S.pagFpm.find(p=>p.tipo==="iniziale"&&p.stato!=="rifiutato");
-  const condiz=condizioniAttivazione();
-  const blocco=attiva?"":`<section class="card stack" style="gap:8px;border-color:var(--warn);background:var(--warn-soft)"><h3>${ic("lock","sm")} Attivazione di Clinia App</h3><p class="small">L’area operativa si apre quando sono completati questi passaggi. Intanto puoi usare Banca, Excel, Messaggi e Assistenza.</p>${condiz.map(([t,ok])=>`<p class="small">${ok?"✅":"⬜"} ${t}</p>`).join("")}</section>`;
+/* ---------- Attivazione dei pacchetti saldati (stessa regola del server) ---------- */
+function attivaCrediti(ids){const fatti=[];for(const id of ids){const c=S.crediti.find(x=>x.id===id);if(!c||c.stato!=="attesa_pag")continue; // niente doppie attivazioni
+    c.stato="confermata";c.confAt=Date.now();fatti.push(c);const nm=docNome(c.docId);
+    const ac=S.accessi[c.docId];if(ac&&ac.stato==="attesa"){ac.stato="approvato";ac.confAt=Date.now()}
+    addNotif("spec:"+c.docId,"ore",`Il tuo pacchetto di ${oreFmt(c.ore)} è stato attivato`,"Il tuo nuovo pacchetto è disponibile: le ore scalano a ogni stanza che prenoti.");
+    addNotif("titolare","ore","Il pacchetto dello specialista è stato attivato",`${nm}: ${oreFmt(c.ore)}.`);notifFPM("ore",`Il pacchetto del ${nm} è stato attivato`,`${oreFmt(c.ore)} · compenso ${eur(compDovutoC(c))}.`)}
+  return fatti}
+function confermaPagamento(p,ricevuto,alternativo){if(["ricevuto","alternativo"].includes(p.stato))return "già confermato"; // conferma non duplicabile
+  const dov=r2(p.crediti.map(id=>S.crediti.find(c=>c.id===id)).filter(c=>c&&c.stato==="attesa_pag").reduce((t,c)=>t+compDovutoC(c),0));
+  p.importo=r2(ricevuto);p.confAt=Date.now();p.confDa="FPM";
+  if(ricevuto+0.005<dov){p.stato="parziale";logA("Pagamento parziale",`#${p.n} · ${eur(ricevuto)} su ${eur(dov)}`);addNotif("titolare","pagamento_fpm","Pagamento parziale",`FPM ha ricevuto ${eur(ricevuto)} su ${eur(dov)}: i pacchetti si attivano quando il compenso è saldato per intero.`);save();return "parziale"}
+  p.stato=alternativo?"alternativo":"ricevuto";attivaCrediti(p.crediti);
+  logA(alternativo?"Pagamento alternativo confermato":"Pagamento ricevuto",`#${p.n} · ${eur(ricevuto)}`);
+  addNotif("titolare","ricezione_confermata",alternativo?"Il pagamento alternativo è stato confermato da FPM":"FPM ha confermato la ricezione del pagamento",`${eur(ricevuto)} del ${dataIt(p.data)}. Puoi scaricare la ricevuta.`);
+  notifFPM("pagamento_fpm",alternativo?`È stato registrato un pagamento alternativo di ${eur(ricevuto)}`:`È stato confermato il pagamento di ${eur(ricevuto)}`,p.causale||"");
+  if(p.tipo==="iniziale")controllaAttivazione();save();return "confermato"}
+
+/* ---------- Area Clinia · Banca e FPM ---------- */
+function bancaClinia(){v52Init();const st=statiBanca(),attiva=cliniaAttiva(),ro=isFpm()?"disabled":"",ex=S.attiv.excel,cond=condizioniAttivazione();
   const btn=(a,t,cls="ghost",x="")=>`<button class="btn ${cls} sm" data-act="${a}" ${x} ${ro}>${t}</button>`;
-  const fpmIb=fpmIban(),pagaBox=UI.pagaFpm?`<div class="card stack" style="gap:10px;border-color:var(--accent);background:var(--accent-soft)"><h3>Bonifico istantaneo a FPM</h3>
-    ${fpmIb?`<p class="small">Apri l’app di Intesa Sanpaolo → Bonifico istantaneo, e copia questi dati:</p>
-     <dl class="ledger small"><dt>Beneficiario</dt><dd>${esc((S.payAcc.fpm||{}).holder||LEGAL.autore)}</dd><dt>IBAN</dt><dd class="num" style="user-select:all">${esc(fpmIb)}</dd><dt>Importo</dt><dd><b>${eur(UI.pagaFpm.importo)}</b></dd><dt>Causale</dt><dd style="user-select:all">${esc(UI.pagaFpm.causale)}</dd></dl>
-     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-act="copia" data-v="${esc(ibanPulito(fpmIb))}">Copia IBAN</button><button class="btn ghost sm" data-act="copia" data-v="${String(UI.pagaFpm.importo.toFixed(2)).replace(".",",")}">Copia importo</button><button class="btn ghost sm" data-act="copia" data-v="${esc(UI.pagaFpm.causale)}">Copia causale</button></div>
-     <form class="stack" data-form="pagaFpm" style="gap:8px" novalidate><div class="grid2" style="grid-template-columns:1fr 1fr">${campo("data","Data del bonifico",today(),{type:"date"})}${campo("importo","Importo pagato €",String(UI.pagaFpm.importo.toFixed(2)).replace(".",","),{im:"decimal"})}</div>${campo("cro","Codice del bonifico (TRN/CRO)","",{ph:"Lo trovi nella ricevuta della banca"})}<p class="err" id="pf-err"></p><div class="row" style="gap:8px"><button class="btn primary sm" type="submit" ${ro}>Ho fatto il bonifico</button><button class="btn ghost sm" type="button" data-act="pagaFpmChiudi">Chiudi</button></div></form>
-     <p class="tiny">Appena FPM vede il denaro sul conto conferma con un tocco: ricevi la notifica e puoi scaricare la ricevuta. La ritenuta d’acconto (se dovuta) si versa a parte con F24.</p>`
-    :`<p class="small">FPM non ha ancora inserito il suo IBAN nell’app: gli abbiamo mandato un avviso. Riprova tra poco.</p><button class="btn ghost sm" data-act="pagaFpmChiudi">Chiudi</button>`}</div>`:"";
-  const exBox=`<section class="card stack" style="gap:10px"><h3>File Excel dei medici</h3>
-    ${ex?`<p class="small">✅ Caricato il ${oraIt(ex.at)}: <b>${ex.n}</b> medici, <b>${oreFmt(ex.ore)}</b>, compenso FPM ${eur(ex.compenso)}.</p>`:`<p class="small">Carica la scheda compilata (Excel .xlsx, anche esportata da Numbers): l’app crea i pacchetti di ore di ogni medico e prepara il riepilogo economico.</p>`}
-    <label class="btn ${ex?"ghost":"primary"} sm" for="xl-file" ${ro?'aria-disabled="true"':""}>${ic("upload","sm")} ${ex?"Carica un altro file":"Carica il file Excel"}</label><input id="xl-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" data-change="excelMedici" ${ro}>
-    ${UI.excel?excelAnteprima():""}</section>`;
-  const riep=ex?`<section class="card stack" style="gap:8px"><h3>Riepilogo economico iniziale</h3><dl class="ledger small">${(ex.righe||[]).filter(r=>r.ore>0).map(r=>`<dt>${esc(docNome(r.docId))}<small>${esc(r.pacchetto||"")}</small></dt><dd>${oreFmt(r.ore)} · ${eur(r2(r.ore*ex.tariffa))}</dd>`).join("")}<dt><b>Totale compenso FPM iniziale</b><small>${oreFmt(ex.ore)} × ${eur(ex.tariffa)}</small></dt><dd><b>${eur(ex.compenso)}</b></dd></dl>
-    ${(ex.righe||[]).filter(r=>r.perc).map(r=>`<p class="tiny">${esc(docNome(r.docId))}: lavora a percentuale, nessuna ora caricata.</p>`).join("")}</section>`:"";
-  const storico=S.pagFpm.slice().sort((a,b)=>b.at-a.at);
+  const iniz=ex&&exApprovato()?S.pagFpm.find(p=>p.tipo==="iniziale"&&["disposto","ricevuto","alternativo"].includes(p.stato)):null;
+  const pend=pendenti().filter(c=>!inPagamento(c.id)&&!(ex&&(ex.crediti||[]).includes(c.id))),dovPend=r2(pend.reduce((t,c)=>t+compDovutoC(c),0));
+  const blocco=attiva?"":`<section class="card stack" style="gap:8px;border-color:var(--warn);background:var(--warn-soft)"><h3>${ic("lock","sm")} Attivazione di CLINIA</h3><p class="small"><b>${MSG_ATTIVAZIONE}</b></p>${cond.map(([t,ok])=>`<p class="small">${ok?"✅":"⬜"} ${t}</p>`).join("")}<p class="tiny">Intanto restano aperti: Banca, Excel, riepilogo, pagamento, Messaggi con FPM e Assistenza.</p></section>`;
+  const [mc,mt]=modoOperativo();
   return `${blocco}
   <section class="card stack" style="gap:6px"><div class="row between"><h3>Conto di Clinia</h3><span class="badge">${esc(bancaDaIban(ibanClinia())||"Banca")}</span></div>
-   ${["iban","banca","istant","api","servizio"].map(k=>pallino(...st[k])).join("")}
+   ${["iban","banca","istant","api","servizio"].map(k=>pallino(...st[k])).join("")}${pallino(mc,mt)}
    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${btn("bancaIban",ibanClinia()?"Modifica conto di pagamento":"Inserisci IBAN",ibanClinia()?"ghost":"primary")}${btn("bancaVerConto","Verifica conto corrente")}${btn("bancaVerIstant","Verifica bonifici istantanei")}${btn("bancaVerApi","Verifica collegamento bancario")}${S.banca.api==="non"?btn("bancaAutorizza","Autorizza collegamento banca"):""}</div>
-   ${UI.bancaForm?`<form class="stack" data-form="bancaIban" style="gap:8px;border-top:1px solid var(--line);padding-top:10px" novalidate>${campo("holder","Intestatario del conto",(S.payAcc.clinia||{}).holder||CLINIC.ragione)}${campo("ragione","Ragione sociale",S.banca.ragione||CLINIC.ragione)}${campo("iban","IBAN",ibanClinia().replace(/(.{4})/g,"$1 ").trim(),{ph:"IT00 X030 6900 0000 0000 0000 000"})}${campo("nomeBanca","Banca (si riconosce da sola)",S.banca.nomeBanca||"",{ph:"Intesa Sanpaolo"})}<p class="err" id="bk-err"></p><div class="row" style="gap:8px"><button class="btn primary sm" type="submit">Salva e verifica</button><button class="btn ghost sm" type="button" data-act="bancaFormChiudi">Annulla</button></div><p class="tiny">L’IBAN da solo non autorizza nessun pagamento: ogni bonifico lo fa Marco dalla banca.</p></form>`:""}
-   ${UI.bancaApiInfo?`<div class="card stack small" style="gap:6px;background:var(--bg-2)"><b>Collegamento diretto con Intesa Sanpaolo (SmartHub)</b><p>Le API SCT Inst di Intesa permettono a un’azienda cliente di inviare bonifici istantanei dal proprio conto con un software autorizzato. Servono: adesione di Clinia a SmartHub/Open Banking per aziende, registrazione dell’applicazione, credenziali e certificati custoditi su un server (mai nel telefono), e la firma di Marco in banca.</p><p>Costi: secondo le condizioni economiche del contratto Intesa di Clinia, da chiedere in filiale o al gestore. <b>Nessun servizio viene attivato senza l’ok di FPM.</b></p><button class="btn ghost sm" data-act="bancaApiInfo">Chiudi</button></div>`:""}
+   ${UI.bancaForm?formIban("clinia"):""}
+   ${UI.bancaApiInfo?`<div class="card stack small" style="gap:6px;background:var(--bg-2)"><b>Collegamento diretto con Intesa Sanpaolo (SmartHub)</b><p>Con le API SCT Inst un’azienda cliente invia bonifici istantanei dal proprio conto tramite un software autorizzato. Servono: adesione di Clinia al servizio Open Banking/SmartHub, registrazione dell’applicazione, certificati custoditi su un server (mai nel telefono) e la firma di Marco in banca. Saper fare bonifici istantanei dall’home banking <b>non</b> autorizza le API.</p><p>Costi: dalle condizioni del contratto di Clinia, da chiedere in filiale. <b>Nessun servizio viene attivato senza l’ok di FPM.</b></p><button class="btn ghost sm" data-act="bancaApiInfo">Chiudi</button></div>`:""}
   </section>
-  <section class="card stack" style="gap:8px"><h3>Compensi FPM</h3>
-   <div class="stats"><div class="stat"><b>${eur(ledgerTot())}</b><span>Maturati</span></div><div class="stat"><b>${eur(pagConfermati())}</b><span>Pagati e confermati</span></div><div class="stat"><b>${eur(dp)}</b><span>Da pagare</span></div></div>
-   ${pagInAttesa()?`<p class="small">⏳ ${eur(pagInAttesa())} in attesa della conferma di FPM.</p>`:""}
-   <div class="row" style="gap:8px;flex-wrap:wrap">${!iniz&&ex?btn("pagaFpm","Effettua pagamento iniziale FPM","primary",`data-v="iniziale"`):""}${dp>0&&(iniz||!ex)?btn("pagaFpm","Paga FPM ("+eur(dp)+")",iniz?"primary":"ghost",`data-v="periodico"`):""}${btn("cliSeg","Registra contratto e paga FPM","ghost",`data-v="spec"`)}${btn("storicoPag","Visualizza storico pagamenti")}<button class="btn ghost sm" data-act="openPage" data-v="ticket">Richiedi assistenza FPM</button></div>
-   ${pagaBox}
-   ${UI.storicoPag?(storico.length?storico.map(p=>`<div class="row small" style="gap:8px;border-top:1px solid var(--line);padding-top:6px;flex-wrap:wrap"><span style="flex:1;min-width:160px">#${p.n} · ${dataIt(p.data)} · <b>${eur(p.importo)}</b> · ${p.tipo==="iniziale"?"iniziale":"compensi"}${p.cro?" · "+esc(p.cro):""}<span class="tiny" style="display:block">${p.stato==="confermato"?"✅ ricevuto da FPM il "+dataIt(p.confAt):p.stato==="rifiutato"?"❌ non risulta a FPM"+(p.motivo?": "+esc(p.motivo):""):"⏳ in attesa della conferma di FPM"}</span></span>${p.stato==="confermato"?`<button class="btn ghost sm" data-act="ricevutaPag" data-id="${p.id}">${ic("file","sm")} Scarica ricevuta</button>`:""}</div>`).join(""):`<p class="small muted">Nessun pagamento ancora.</p>`):""}
-  </section>
-  ${exBox}${riep}`}
+  ${excelBox("clinia")}
+  ${ex?riepilogoIniziale(false):""}
+  <section class="card stack" style="gap:8px"><h3>Pagamenti a FPM</h3>
+   ${ex&&!exApprovato()?`<p class="small">⏳ Il riepilogo iniziale è in verifica da FPM: poi compare il pulsante per pagare.</p>`:""}
+   ${ex&&exApprovato()&&!iniz&&dovutoIniziale()>0?`<p class="small">Importo complessivo da pagare: <b>${eur(dovutoIniziale())}</b> (un solo bonifico per tutti i medici).</p>${btn("pagaFpm","Effettua pagamento iniziale FPM","primary",'data-v="iniziale"')}`:""}
+   ${pend.length?`<p class="small">Nuovi contratti in attesa del compenso FPM: <b>${pend.length}</b> · ${eur(dovPend)}</p>${pend.map(c=>`<p class="tiny">${esc(docNome(c.docId))} · ${oreFmt(c.ore)} × ${eur(tarC(c))} = ${eur(compDovutoC(c))}</p>`).join("")}${btn("pagaFpm","Paga FPM e attiva i pacchetti ("+eur(dovPend)+")","primary",'data-v="pacchetti"')}`:""}
+   <div class="row" style="gap:8px;flex-wrap:wrap">${btn("cliSeg","Registra contratto e paga FPM","ghost",'data-v="spec"')}${btn("storicoPag","Visualizza storico pagamenti")}<button class="btn ghost sm" data-act="openPage" data-v="ticket">Richiedi assistenza FPM</button></div>
+   ${UI.pagaFpm?pagaBox():""}
+   ${UI.storicoPag?storicoPagHTML(false):""}
+  </section>`}
+function formIban(chi){const a=chi==="fpm"?(S.payAcc.fpm||{}):(S.payAcc.clinia||{}),def=chi==="fpm"?LEGAL.autore:CLINIC.ragione;
+  return `<form class="stack" data-form="ibanSicuro" data-chi="${chi}" style="gap:8px;border-top:1px solid var(--line);padding-top:10px" novalidate>${campo("holder","Intestatario del conto",a.holder||def)}${chi==="clinia"?campo("ragione","Ragione sociale",S.banca.ragione||CLINIC.ragione):""}${campo("iban","IBAN",a.iban?ibanBello(a.iban):"",{ph:"IT00 X000 0000 0000 0000 0000 000"})}${campo("nomeBanca","Banca (facoltativo: si riconosce da sola)",a.banca||"")}${campo("pw","Password del tuo accesso (verifica di sicurezza)","",{type:"password"})}<p class="err" id="ibs-err"></p><div class="row" style="gap:8px"><button class="btn primary sm" type="submit">Salva e verifica</button><button class="btn ghost sm" type="button" data-act="${chi==="fpm"?"fpmIbanChiudi":"bancaFormChiudi"}">Annulla</button></div><p class="tiny">Ogni cambio richiede la password, la doppia conferma, finisce nel registro e avvisa FPM. I pagamenti già disposti restano sul vecchio IBAN.</p></form>`}
+function pagaBox(){const P=UI.pagaFpm,fpmIb=fpmIban();
+  return `<div class="card stack" style="gap:10px;border-color:var(--accent);background:var(--accent-soft)"><h3>Bonifico istantaneo a FPM</h3>
+   ${fpmIb?`<p class="small">Apri l’app di Intesa Sanpaolo → Bonifico istantaneo e usa questi dati (l’IBAN è quello registrato da FPM):</p>
+    <dl class="ledger small"><dt>Beneficiario</dt><dd>${esc((S.payAcc.fpm||{}).holder||LEGAL.autore)}</dd><dt>IBAN</dt><dd class="num" style="user-select:all">${esc(ibanBello(fpmIb))}</dd><dt>Importo</dt><dd><b>${eur(P.importo)}</b></dd><dt>Causale</dt><dd style="user-select:all">${esc(P.causale)}</dd></dl>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-act="copia" data-v="${esc(ibanPulito(fpmIb))}">Copia IBAN</button><button class="btn ghost sm" data-act="copia" data-v="${String(P.importo.toFixed(2)).replace(".",",")}">Copia importo</button><button class="btn ghost sm" data-act="copia" data-v="${esc(P.causale)}">Copia causale</button></div>
+    <form class="stack" data-form="pagaFpm" style="gap:8px" novalidate><div class="grid2" style="grid-template-columns:1fr 1fr">${campo("data","Data del bonifico",today(),{type:"date"})}${campo("importo","Importo pagato €",String(P.importo.toFixed(2)).replace(".",","),{im:"decimal"})}</div>${campo("cro","Codice del bonifico (TRN/CRO)","",{ph:"Nella ricevuta della banca"})}<p class="err" id="pf-err"></p><div class="row" style="gap:8px"><button class="btn primary sm" type="submit">Ho disposto il bonifico</button><button class="btn ghost sm" type="button" data-act="pagaFpmChiudi">Chiudi</button></div></form>
+    <p class="tiny">Un bonifico disposto non è ancora un pagamento ricevuto: i pacchetti si attivano quando FPM conferma l’accredito. Se il bonifico ha esito incerto, non rifarlo: controlla prima con la banca.</p>`
+   :`<p class="small">FPM non ha ancora registrato l’IBAN di accredito: gli abbiamo mandato un avviso.</p><button class="btn ghost sm" data-act="pagaFpmChiudi">Chiudi</button>`}</div>`}
+function storicoPagHTML(fpm){const l=S.pagFpm.slice().sort((a,b)=>b.at-a.at);if(!l.length)return `<p class="small muted">Nessun pagamento ancora.</p>`;
+  return l.map(p=>{const[c,t]=STATI_PAG[p.stato]||["grigio",p.stato];return `<div class="row small" style="gap:8px;border-top:1px solid var(--line);padding-top:6px;flex-wrap:wrap;align-items:flex-start"><i style="width:10px;height:10px;border-radius:10px;background:${STATO_COL[c]};flex:none;margin-top:6px"></i><span style="flex:1;min-width:160px">#${p.n} · ${dataIt(p.data)} · <b>${eur(p.importo)}</b> · ${p.tipo==="iniziale"?"iniziale":"pacchetti"} · ${esc(METODI_PAG[p.metodo]||p.metodo)}${p.cro?" · "+esc(p.cro):""}<span class="tiny" style="display:block">${t}${p.confAt?" il "+dataIt(p.confAt):""}${fpm&&p.note?" · "+esc(p.note):""}</span></span>${["ricevuto","alternativo","parziale"].includes(p.stato)?`<button class="btn ghost sm" data-act="ricevutaPag" data-id="${p.id}">${ic("file","sm")} ${fpm?"Genera ricevuta":"Scarica ricevuta"}</button>`:""}</div>`}).join("")}
+const METODI_PAG={istantaneo_app:"Bonifico istantaneo (app)",istantaneo_manuale:"Bonifico istantaneo manuale",ordinario:"Bonifico ordinario",altro_conto:"Bonifico da altro conto",altro:"Altro pagamento documentato"};
 
-/* ---------- Importazione Excel ---------- */
+/* ---------- 52.9 / 52.10 · Excel e riepilogo iniziale ---------- */
 let xlsxP=null;const loadXlsx=()=>window.XLSX?Promise.resolve():xlsxP||(xlsxP=new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=ok;sc.onerror=()=>{xlsxP=null;ko(new Error("serve la connessione a internet"))};document.head.appendChild(sc)}));
 const normNome=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\b(dott\.?ssa|dott|dr|prof|sig\.?ra|sig)\.?\s*/g,"").replace(/[^a-z ]/g," ").split(/\s+/).filter(Boolean).sort().join(" ");
 function trovaMedico(nome){const n=normNome(nome);if(!n)return null;const l=DOCTORS.filter(d=>d.id!==OWNER.doctorId);
@@ -3595,101 +3634,209 @@ async function leggiExcel(file){await loadXlsx();const wb=XLSX.read(await file.a
   for(const nm of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:null,raw:true});
     const hi=rows.findIndex(r=>r&&r.some(c=>/nome e cognome/i.test(String(c||""))));if(hi<0)continue;
     const H=rows[hi].map(c=>String(c||"").toLowerCase().replace(/\s+/g," ")),col=re=>H.findIndex(h=>re.test(h));
-    const C={nome:col(/nome e cognome/),pac:col(/pacchetto/),ore:col(/^ore|ore da caricare/),val:col(/validit/),giorni:col(/giorni/),orari:col(/orari/),fissa:col(/stanza fissa/),stanza:col(/stanza assegnata/),strum:col(/strumento/),note:col(/note/)};
-    const out=[];for(const r of rows.slice(hi+1)){if(!r)continue;const g=k=>C[k]>=0?r[C[k]]:null,nome=String(g("nome")||"").trim();if(!nome){if(out.length&&r.every(c=>c==null||typeof c==="number"))continue;if(out.length&&r.some(c=>c&&/indicazioni/i.test(String(c))))break;continue}
-      const pac=String(g("pac")||"").trim(),oreN=typeof g("ore")==="number"?g("ore"):parseFloat(String(g("ore")||"").replace(",",".")),perc=/percentuale/i.test(pac),d=trovaMedico(nome);
-      const def=x=>{x=String(x??"").trim();return /^da definire$/i.test(x)||!x?"":x};
-      const riga={nome,docId:d?d.id:null,pacchetto:pac,ore:perc?0:(isFinite(oreN)&&oreN>0?r2(oreN):0),perc,validita:def(g("val")),giorni:def(g("giorni")),orari:def(g("orari")),fissa:/^s[iì]/i.test(String(g("fissa")||"")),stanza:stanzaDa(g("stanza")),stanzaTxt:def(g("stanza")),strumento:def(g("strum")),note:def(g("note"))};
-      riga.attivo=d?!!pacchetto(d.id):false;riga.stato=!d?"non trovato":perc?"percentuale":riga.attivo?"ha già un pacchetto attivo":riga.ore>0?"da caricare":"senza ore";out.push(riga)}
+    const C={nome:col(/nome e cognome/),pac:col(/pacchetto/),tipo:col(/tipologia|contratto$/),oreOrig:col(/ore originarie|ore acquistate/),oreUsate:col(/ore (già )?consumate|ore utilizzate/),oreRes:col(/ore residue/),ore:col(/ore da caricare/),val:col(/validit|scadenz/),giorni:col(/giorni/),orari:col(/orari/),fissa:col(/stanza fissa/),stanza:col(/stanza assegnata|stanze assegnate/),strum:col(/strumento|strumentazione/),perc:col(/percentuale/),note:col(/note/)};
+    const num=v=>{if(typeof v==="number")return v;const n=parseFloat(String(v??"").replace(",","."));return isFinite(n)?n:null};
+    const def=x=>{x=String(x??"").trim();return /^da definire$/i.test(x)||!x?"":x};
+    const out=[];for(const r of rows.slice(hi+1)){if(!r)continue;const g=k=>C[k]>=0?r[C[k]]:null,nome=String(g("nome")||"").trim();if(!nome){if(out.length&&r.some(c=>c&&/indicazioni/i.test(String(c))))break;continue}
+      const pac=String(g("pac")||"").trim(),perc=/percentuale/i.test(pac+" "+String(g("tipo")||"")+" "+String(g("perc")||"")),d=trovaMedico(nome);
+      // ore da attivare = residue effettive; non si inventano dati mancanti
+      const caricare=num(g("ore"))??num(g("oreRes")),orig=num(g("oreOrig")),usate=num(g("oreUsate"));
+      const riga={nome,docId:d?d.id:null,pacchetto:pac,ore:perc?0:(caricare>0?r2(caricare):0),oreOrig:orig,oreUsate:usate,perc,validita:def(g("val")),giorni:def(g("giorni")),orari:def(g("orari")),fissa:/^s[iì]/i.test(String(g("fissa")||"")),stanza:stanzaDa(g("stanza")),stanzaTxt:def(g("stanza")),strumento:def(g("strum")),note:def(g("note"))};
+      const gia=d&&S.crediti.some(c=>c.docId===d.id&&(c.stato==="attesa_pag"||(c.stato==="confermata"&&!c.chiuso)));
+      riga.stato=!d?"non trovato":perc?"percentuale":gia?"già presente: non duplico":riga.ore>0?"da caricare":"senza ore";out.push(riga)}
     if(out.length)return{foglio:nm,righe:out}}
   throw new Error("Non trovo la colonna «Nome e cognome»: usa la scheda medici di FPM.")}
-function excelAnteprima(){const x=UI.excel,car=x.righe.filter(r=>r.stato==="da caricare"),ore=r2(car.reduce((t,r)=>t+r.ore,0)),col={"da caricare":"verde","percentuale":"grigio","ha già un pacchetto attivo":"giallo","non trovato":"rosso","senza ore":"grigio"};
-  return `<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:10px"><b class="small">Anteprima: ${esc(x.file)} · foglio “${esc(x.foglio)}”</b>
-   ${x.righe.map(r=>`<div class="row small" style="gap:8px;align-items:flex-start"><i style="width:10px;height:10px;border-radius:10px;background:${STATO_COL[col[r.stato]]};flex:none;margin-top:6px"></i><span style="flex:1">${esc(r.nome)}${r.docId?"":" <b>(non trovato in app)</b>"} · ${r.perc?"a percentuale":oreFmt(r.ore)}${r.pacchetto?" · "+esc(r.pacchetto):""}${r.fissa&&r.stanza?" · "+esc(room(r.stanza).name)+" fissa":""}${r.strumento?" · "+esc(r.strumento):""}<span class="tiny" style="display:block">${esc(r.stato)}${r.validita?" · "+esc(r.validita):""}</span></span></div>`).join("")}
-   <p class="small"><b>${car.length}</b> pacchetti da caricare · <b>${oreFmt(ore)}</b> · compenso FPM <b>${eur(r2(ore*CANONE_ORA))}</b></p>
-   <div class="row" style="gap:8px"><button class="btn primary sm" data-act="excelImporta" ${car.length||x.righe.some(r=>r.perc)?"":"disabled"}>Importa</button><button class="btn ghost sm" data-act="excelAnnulla">Annulla</button></div></div>`}
-function excelImporta(){const x=UI.excel;if(!x)return;const car=x.righe.filter(r=>r.stato==="da caricare"),oggi=today(),righe=[];
+function excelBox(chi){const ex=S.attiv.excel,puo=isOwner()||isFpm();
+  return `<section class="card stack" style="gap:10px"><h3>Scheda medici di Marco (Excel)</h3>
+   ${ex?`<p class="small">✅ Caricata il ${oraIt(ex.at)} da ${esc(ex.da||"Clinia")}: <b>${ex.n}</b> medici, <b>${oreFmt(ex.ore)}</b> da attivare.</p>`:`<p class="small">Carica <b>CLINIA_Scheda_Medici_Marco_Compilata.xlsx</b> (anche esportata da Numbers): l’app prepara i pacchetti e il riepilogo economico. Nessun pacchetto si attiva prima del pagamento a FPM.</p>`}
+   ${puo&&!ex?`<label class="btn primary sm" for="xl-file-${chi}">${ic("upload","sm")} Importa scheda medici Marco</label><input id="xl-file-${chi}" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" data-change="excelMedici">`:""}
+   ${UI.excel?excelAnteprima():""}</section>`}
+function excelAnteprima(){const x=UI.excel,car=x.righe.filter(r=>r.stato==="da caricare"),ore=r2(car.reduce((t,r)=>t+r.ore,0)),col={"da caricare":"verde","percentuale":"grigio","già presente: non duplico":"giallo","non trovato":"rosso","senza ore":"grigio"};
+  return `<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:10px"><b class="small">Tabella riepilogativa · ${esc(x.file)}</b><p class="tiny">Controlla e correggi le ore da attivare prima di confermare.</p>
+   ${x.righe.map((r,i)=>`<div class="row small" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:6px"><i style="width:10px;height:10px;border-radius:10px;background:${STATO_COL[col[r.stato]]};flex:none"></i><span style="flex:1">${esc(r.nome)} · ${esc(r.pacchetto||"—")}${r.fissa&&r.stanza?" · "+esc(room(r.stanza).name)+" fissa":""}${r.strumento?" · "+esc(r.strumento):""}<span class="tiny" style="display:block">${esc(r.stato)}${r.validita?" · "+esc(r.validita):""}${r.oreOrig!=null?" · originarie "+oreFmt(r.oreOrig):""}${r.oreUsate!=null?" · usate "+oreFmt(r.oreUsate):""}</span></span>${r.stato==="da caricare"?`<input aria-label="Ore da attivare per ${esc(r.nome)}" data-change="excelOre" data-i="${i}" value="${String(r.ore).replace(".",",")}" inputmode="decimal" style="width:64px;border:1.5px solid var(--line);border-radius:8px;padding:6px;text-align:right;background:var(--card)"><span class="tiny">h</span>`:`<span class="tiny">${r.perc?"a percentuale":"—"}</span>`}</div>`).join("")}
+   <p class="small"><b>${car.length}</b> pacchetti · <b>${oreFmt(ore)}</b> da attivare · compenso FPM stimato <b>${eur(r2(ore*CANONE_ORA))}</b> (FPM lo verifica prima del pagamento)</p>
+   <div class="row" style="gap:8px"><button class="btn primary sm" data-act="excelImporta" ${car.length||x.righe.some(r=>r.perc)?"":"disabled"}>Conferma importazione</button><button class="btn ghost sm" data-act="excelAnnulla">Annulla</button></div></div>`}
+function excelImporta(){const x=UI.excel;if(!x)return;const oggi=today(),righe=[],ids=[];
   for(const r of x.righe){if(!r.docId)continue;
     S.assegnazioni[r.docId]={fissa:r.fissa,roomId:r.stanza,stanzaTxt:r.stanzaTxt,strumento:r.strumento,giorni:r.giorni,orari:r.orari,note:r.note,validita:r.validita,da:"excel",at:Date.now()};
-    if(r.perc){S.modalita[r.docId]="percentuale";righe.push({docId:r.docId,perc:true,pacchetto:r.pacchetto});continue}
+    if(r.perc){S.modalita[r.docId]="percentuale";righe.push({docId:r.docId,perc:true,pacchetto:r.pacchetto});continue} // nessun compenso automatico a percentuale
     if(r.stato!=="da caricare")continue;
-    const c={id:uid(),docId:r.docId,tipo:"ore",ore:r.ore,inizio:oggi,scadenza:null,data:oggi,stato:"confermata",da:"excel",tariffa:CANONE_ORA,at:Date.now(),confAt:Date.now(),nota:[r.pacchetto,r.validita,r.note].filter(Boolean).join(" · ")};
-    S.crediti.push(c);righe.push({docId:r.docId,ore:r.ore,pacchetto:r.pacchetto});
-    const ac=S.accessi[r.docId];if(ac&&ac.stato==="attesa"){ac.stato="approvato";ac.confAt=Date.now()}
-    addNotif("spec:"+r.docId,"ore","Ore attive",`Clinia ha caricato il tuo pacchetto: ${oreFmt(r.ore)}${r.fissa&&r.stanza?", "+room(r.stanza).name+" fissa":""}. Scalano a ogni stanza che prenoti.`)}
-  const ore=r2(car.reduce((t,r)=>t+r.ore,0));S.attiv.excel={at:Date.now(),file:x.file,n:righe.length,ore,tariffa:CANONE_ORA,compenso:r2(ore*CANONE_ORA),righe};
-  sincLedger();logA("Excel medici importato",`${x.file} · ${righe.length} medici · ${oreFmt(ore)}`);
-  notifFPM("ore","Clinia ha caricato l’Excel dei medici",`${righe.length} medici, ${oreFmt(ore)} → compenso ${eur(r2(ore*CANONE_ORA))}. In attesa del pagamento iniziale.`);
-  UI.excel=null;save();controllaAttivazione();toast(`Importati ${righe.length} medici · ${oreFmt(ore)}`);render()}
+    const c={id:uid(),docId:r.docId,tipo:"ore",ore:r.ore,oreComp:r.ore,inizio:oggi,scadenza:null,data:oggi,stato:"attesa_pag",da:"excel",tariffa:CANONE_ORA,at:Date.now(),regAt:Date.now(),nota:[r.pacchetto,r.validita,r.note].filter(Boolean).join(" · ")};
+    S.crediti.push(c);ids.push(c.id);righe.push({docId:r.docId,ore:r.ore,pacchetto:r.pacchetto,oreOrig:r.oreOrig,oreUsate:r.oreUsate,credito:c.id});
+    addNotif("spec:"+r.docId,"ore","Il tuo contratto è stato registrato","Il tuo pacchetto orario è in attesa di attivazione.")}
+  const ore=r2(righe.reduce((t,r)=>t+(r.ore||0),0));S.attiv.excel={at:Date.now(),da:isFpm()?"FPM":"Clinia",file:x.file,n:righe.length,ore,tariffa:CANONE_ORA,righe,crediti:ids};
+  sincLedger();logA("Scheda medici importata",`${x.file} · ${righe.length} medici · ${oreFmt(ore)}`);
+  notifFPM("ore","Marco ha caricato il file Excel degli specialisti CLINIA",`${righe.length} medici, ${oreFmt(ore)}.`);
+  notifFPM("ore","Il riepilogo economico iniziale CLINIA è disponibile","Verificalo e approvalo in Strumenti FPM › Banca e compensi.");
+  UI.excel=null;save();toast(`Importati ${righe.length} medici: ora FPM verifica il riepilogo`);render()}
+function riepilogoIniziale(fpm){const ex=S.attiv.excel,cs=creditiIniziali(),app=exApprovato(),ro=!fpm||app;
+  const ricevutoIniz=r2(S.pagFpm.filter(p=>p.tipo==="iniziale"&&["ricevuto","alternativo","parziale"].includes(p.stato)).reduce((t,p)=>t+p.importo,0));
+  const tot=r2(cs.reduce((t,c)=>t+compDovutoC(c),0));
+  return `<section class="card stack" style="gap:8px"><div class="row between"><h3>Riepilogo economico iniziale</h3><span class="badge ${app?"":"warn"}">${app?"Approvato da FPM":"Da verificare da FPM"}</span></div>
+   ${fpm&&!app?`<p class="small">Per ogni medico scegli le ore <b>soggette al compenso</b> di ${eur(ex.tariffa)}/h: i pacchetti firmati prima dell’app non sono saldati in automatico. Scrivi 0 per escluderle.</p>`:""}
+   <form data-form="approvaRiep" novalidate><div class="stack" style="gap:0">${cs.map(c=>{const r=(ex.righe||[]).find(x=>x.credito===c.id)||{},[sc,stx]=statoPacchetto(c);return `<div class="row small" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:7px 0;flex-wrap:wrap"><span style="flex:1;min-width:150px"><b>${esc(docNome(c.docId))}</b><span class="tiny" style="display:block">${esc(r.pacchetto||"")}${r.oreOrig!=null?" · originarie "+oreFmt(r.oreOrig):""}${r.oreUsate!=null?" · usate "+oreFmt(r.oreUsate):""} · residue da attivare ${oreFmt(c.ore)} · <span style="color:${STATO_COL[sc]}">${stx}</span></span></span>
+     ${ro?`<span class="num">${oreFmt(c.oreComp??c.ore)} → <b>${eur(compDovutoC(c))}</b></span>`:`<input name="c_${c.id}" aria-label="Ore soggette a compenso per ${esc(docNome(c.docId))}" value="${String(c.oreComp??c.ore).replace(".",",")}" inputmode="decimal" style="width:64px;border:1.5px solid var(--line);border-radius:8px;padding:6px;text-align:right;background:var(--card)"><span class="tiny">h × ${eur(c.tariffa)}</span>`}</div>`}).join("")}</div>
+   ${(ex.righe||[]).filter(r=>r.perc).map(r=>`<p class="tiny">${esc(docNome(r.docId))}: a percentuale, nessun compenso automatico.</p>`).join("")}
+   <dl class="ledger small"><dt><b>Totale compenso FPM</b></dt><dd><b>${eur(tot)}</b></dd><dt>Già ricevuto</dt><dd>${eur(ricevutoIniz)}</dd><dt><b>Ancora da corrispondere</b></dt><dd><b>${eur(dovutoIniziale())}</b></dd></dl>
+   ${fpm&&!app?`<button class="btn primary sm" type="submit">Approva il riepilogo</button>`:""}</form></section>`}
 
-/* ---------- Ricevuta di pagamento (PDF) ---------- */
+/* ---------- 52.7 / 52.21 / 52.22 · Area FPM: banca, compensi, report, previsioni ---------- */
+function previsioni(){const oggi=today(),da=addDays(oggi,-60);
+  return professionisti().map(d=>{const u=oreUso(d.id);if(!u.c)return null;
+    const usate60=r2(allBookings().filter(b=>b.doctorId===d.id&&b.date>=da&&b.date<=oggi).reduce((t,b)=>t+oreTurnoB(b),0)),settim=r2(usate60/(60/7)),mens=r2(usate60/2);
+    const gg=settim>0?Math.round(u.residue/(settim/7)):null,esaur=gg!=null?addDays(oggi,gg):null;
+    const rinnovi=S.crediti.filter(c=>c.docId===d.id&&c.stato==="confermata").length-1;
+    return{d,u,settim,mens,esaur,valore:r2(u.c.ore*tarC(u.c)),rinnovi}}).filter(Boolean)}
+function bancaFpm(){v52Init();const a=S.payAcc.fpm||{},ib=fpmIban(),ex=S.attiv.excel,att=S.pagFpm.filter(p=>p.stato==="disposto"),pv=previsioni();
+  const mens=r2(pv.reduce((t,x)=>t+x.mens,0)),proj=k=>eur(r2(mens*k*CANONE_ORA));
+  return sez("Conto di accredito FPM",`${pallino(ib&&ibanOk(ib)?"verde":ib?"rosso":"grigio",ib?(ibanOk(ib)?"Configurato":"IBAN non valido"):"Non configurato",ib?`${esc(a.holder||LEGAL.autore)} · ${esc(ibanBello(ib))}${(a.banca||bancaDaIban(ib))?" · "+esc(a.banca||bancaDaIban(ib)):""}`:"Clinia lo usa in automatico come beneficiario dei compensi.")}
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ${ib?"ghost":"primary"} sm" data-act="fpmIban">${ib?"Modifica conto di accredito":"Inserisci IBAN"}</button></div>${UI.fpmIbanForm?formIban("fpm"):""}<p class="tiny">Per ricevere i bonifici non serve nessuna API della tua banca.</p>`)
+  +sez("Attivazione di Clinia",`${condizioniAttivazione().map(([t,ok])=>`<p class="small">${ok?"✅":"⬜"} ${t}</p>`).join("")}${pallino(...modoOperativo())}${cliniaAttiva()?`<button class="link small" data-act="riblocca">Blocca di nuovo l’area Clinia</button>`:""}`)
+  +(ex?riepilogoIniziale(true):excelBox("fpm"))
+  +sez(`Pagamenti da verificare${att.length?" · "+att.length:""}`,att.length?att.map(p=>`<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:8px"><span class="small">#${p.n} · <b>${eur(p.importo)}</b> disposto il ${dataIt(p.data)}${p.cro?" · "+esc(p.cro):""} · ${p.tipo==="iniziale"?"pagamento iniziale":"pacchetti"}</span><span class="tiny">Verifica l’accredito sul tuo conto corrente e conferma il pagamento.</span>
+     <form class="row" data-form="confermaRicevuto" data-id="${p.id}" style="gap:8px;flex-wrap:wrap;align-items:flex-end" novalidate>${campo("ricevuto","Importo arrivato €",String(p.importo.toFixed(2)).replace(".",","),{im:"decimal",st:"width:150px"})}<button class="btn primary sm" type="submit">Conferma pagamento ricevuto</button><button class="btn ghost sm" type="button" data-act="pagRifiuta" data-id="${p.id}">Non risulta</button></form></div>`).join(""):`<p class="small muted">Nessun pagamento in attesa di verifica.</p>`)
+  +sez("Registra pagamento alternativo",altFormHTML())
+  +sez("Compensi",`<div class="stats"><div class="stat"><b>${eur(ledgerTot())}</b><span>Maturati</span></div><div class="stat"><b>${eur(pagRicevuti())}</b><span>Ricevuti</span></div><div class="stat"><b>${eur(daRicevere())}</b><span>Da ricevere</span></div></div>
+    <dl class="ledger small"><dt>Pagamenti in attesa</dt><dd>${eur(pagInAttesa())}</dd><dt>Di cui alternativi confermati</dt><dd>${eur(pagAlternativi())}</dd><dt>Compenso fisso annuale</dt><dd>${fissoAnnuo()?eur(fissoAnnuo())+" (separato)":"da confermare"}</dd></dl>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-act="storicoPag">Visualizza storico pagamenti</button><button class="btn ghost sm" data-act="reportPdf">Genera report PDF</button><button class="btn ghost sm" data-act="rendXlsx">Esporta rendiconto Excel</button></div>${UI.storicoPag?storicoPagHTML(true):""}`)
+  +sez("Previsione dei rinnovi (stima, non entrate garantite)",pv.length?`<div class="stats"><div class="stat"><b>${proj(12/52)}</b><span>A settimana</span></div><div class="stat"><b>${proj(1)}</b><span>Al mese</span></div><div class="stat"><b>${proj(3)}</b><span>A trimestre</span></div></div><p class="tiny">Semestre ${proj(6)} · anno ${proj(12)}. Stima: ore usate negli ultimi 60 giorni × ${eur(CANONE_ORA)}, ipotizzando che chi finisce le ore rinnovi.</p>
+    ${pv.map(x=>`<div class="small" style="border-top:1px solid var(--line);padding-top:6px"><b>${esc(x.d.name)}</b><span class="tiny" style="display:block">Acquistate ${oreFmt(x.u.ore)} · usate ${oreFmt(r2(x.u.trascorse+x.u.pianificate))} · residue ${oreFmt(x.u.residue)} · ${String(x.settim).replace(".",",")} h/sett · ${String(x.mens).replace(".",",")} h/mese · ${x.esaur?"esaurimento stimato "+dataIt(x.esaur):"consumo ancora assente"} · prossimo rinnovo ${eur(x.valore)} di compenso FPM · rinnovi ${Math.max(0,x.rinnovi)}</span></div>`).join("")}`:`<p class="small muted">Servono pacchetti attivi per le previsioni.</p>`)}
+function altFormHTML(){const pend=pendenti().filter(c=>!inPagamento(c.id)),ex=S.attiv.excel,inizPend=ex&&exApprovato()&&dovutoIniziale()>0&&!S.pagFpm.some(p=>p.tipo==="iniziale"&&p.stato==="disposto");
+  if(!pend.length)return `<p class="small muted">Nessun compenso in attesa: niente da confermare.</p>`;
+  return `<p class="tiny">Solo per pagamenti che hai davvero ricevuto fuori dall’app (bonifico manuale, ordinario, da un altro conto o altro metodo concordato). Riservato a FPM: Marco non lo vede.</p>
+  <form class="stack" data-form="altPag" style="gap:8px" novalidate>
+   <span class="label">Pacchetti saldati con questo pagamento</span>${pend.map(c=>`<label class="row small" style="gap:8px"><input type="checkbox" name="cr" value="${c.id}" ${(ex&&(ex.crediti||[]).includes(c.id))?"checked":""} style="width:20px;height:20px;accent-color:var(--accent)"><span>${esc(docNome(c.docId))} · ${oreFmt(c.ore)} · ${eur(compDovutoC(c))}${(ex&&(ex.crediti||[]).includes(c.id))?" · iniziale":""}</span></label>`).join("")}
+   <div class="grid2" style="grid-template-columns:1fr 1fr">${campo("importo","Importo ricevuto €","",{im:"decimal"})}${campo("data","Data del pagamento",today(),{type:"date"})}</div>
+   ${selettore("metodo","Metodo",Object.entries(METODI_PAG).filter(([k])=>k!=="istantaneo_app"),"istantaneo_manuale")}
+   ${campo("causale","Causale","Compensi FPM Clinia App")}${campo("cro","CRO / TRN o identificativo","")}
+   <label class="field"><span>Ricevuta bancaria (facoltativa)</span><input name="allegato" type="file" accept="image/*,application/pdf"></label>${campo("note","Note FPM","")}
+   <p class="err" id="alt-err"></p>
+   <div class="row" style="gap:8px;flex-wrap:wrap">${inizPend?`<button class="btn primary sm" type="submit" name="azione" value="sblocca">Conferma pagamento alternativo e sblocca CLINIA</button>`:""}<button class="btn ${inizPend?"ghost":"primary"} sm" type="submit" name="azione" value="pacchetto">Conferma pagamento alternativo e attiva pacchetto</button></div></form>`}
+async function reportPdf(){try{await loadPdf()}catch(e){return toast("Per il report serve la connessione a internet")}
+  const{jsPDF}=window.jspdf,pdf=new jsPDF({unit:"mm",format:"a4"}),L=18;let y=22;const eu=n=>n.toFixed(2).replace(".",",").replace(/\B(?=(\d{3})+(?!\d))/g,".")+" €";
+  const riga=(a,b,bold)=>{pdf.setFont("helvetica",bold?"bold":"normal");pdf.text(String(a),L,y);if(b!=null)pdf.text(String(b),192,y,{align:"right"});y+=6;if(y>280){pdf.addPage();y=20}};
+  pdf.setFontSize(15);riga("Report compensi FPM · Clinia App",null,true);pdf.setFontSize(9);riga(`${LEGAL.marchio} – ${LEGAL.autore} · generato il ${new Date().toLocaleString("it-IT")}`);y+=2;pdf.setFontSize(10);
+  riga("Compensi maturati (pacchetti orari)",eu(ledgerTot()),true);riga("Compensi ricevuti",eu(pagRicevuti()));riga("Di cui pagamenti alternativi",eu(pagAlternativi()));riga("Pagamenti in attesa di verifica",eu(pagInAttesa()));riga("Ancora da ricevere",eu(daRicevere()),true);riga("Compenso fisso annuale (separato)",fissoAnnuo()?eu(fissoAnnuo()):"da confermare");y+=4;
+  riga("Pacchetti",null,true);for(const c of S.crediti.filter(c=>c.stato!=="rifiutata"))riga(`${docNome(c.docId)} · ${oreFmt(c.ore)} · ${statoPacchetto(c)[1]}`,eu(compDovutoC(c)));y+=4;
+  riga("Pagamenti",null,true);for(const p of S.pagFpm)riga(`#${p.n} ${dataIt(p.data)} · ${METODI_PAG[p.metodo]||p.metodo} · ${(STATI_PAG[p.stato]||[,p.stato])[1]}`,eu(p.importo));
+  pdf.setFontSize(8);pdf.text("Documento interno di riepilogo: non è una fattura né una ricevuta fiscale.",L,290);salvaPdf(pdf.output("blob"),`Report_compensi_FPM_${today()}.pdf`)}
+async function rendicontoXlsx(){try{await loadXlsx()}catch(e){return toast("Per l’Excel serve la connessione a internet")}
+  const wb=XLSX.utils.book_new(),sh=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),n);
+  sh("Pagamenti",[["N.","Data","Tipo","Metodo","Riferimento","Stato","Importo netto €","Ritenuta stimata €","Lordo stimato €","IBAN beneficiario","Operatore","Pacchetti"],...S.pagFpm.map(p=>[p.n,p.data,p.tipo,METODI_PAG[p.metodo]||p.metodo,p.cro||"",(STATI_PAG[p.stato]||[,p.stato])[1],p.importo,r2(lordoDaNetto(p.importo)-p.importo),lordoDaNetto(p.importo),p.ibanBenef||"",p.operatore||"",(p.crediti||[]).map(id=>{const c=S.crediti.find(x=>x.id===id);return c?docNome(c.docId)+" "+c.ore+"h":""}).join("; ")])]);
+  sh("Pacchetti",[["Specialista","Ore","Ore soggette a compenso","Tariffa €","Compenso €","Stato","Registrato","Attivato","Origine"],...S.crediti.map(c=>[docNome(c.docId),c.ore,c.oreComp??c.ore,tarC(c),compDovutoC(c),statoPacchetto(c)[1],c.regAt||c.at?new Date(c.regAt||c.at).toLocaleDateString("it-IT"):"",c.confAt?new Date(c.confAt).toLocaleDateString("it-IT"):"",c.da||""])]);
+  sh("Registro compensi",[["Data","Tipo","Specialista","Ore","Tariffa €","Importo €","Motivo"],...S.ledger.map(l=>[new Date(l.at).toLocaleDateString("it-IT"),l.tipo,docNome(l.docId),l.ore,l.tariffa,l.importo,l.motivo||""])]);
+  const out=XLSX.write(wb,{type:"array",bookType:"xlsx"});salvaPdf(new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),`Rendiconto_FPM_${today()}.xlsx`,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}
 async function ricevutaPagamento(p){try{await loadPdf()}catch(e){return toast("Per la ricevuta serve la connessione a internet")}
   const{jsPDF}=window.jspdf,pdf=new jsPDF({unit:"mm",format:"a4"}),L=20;pdf.setFont("helvetica","bold");pdf.setFontSize(16);pdf.text("Ricevuta di pagamento",L,28);
   pdf.setFont("helvetica","normal");pdf.setFontSize(10);pdf.text([`${LEGAL.marchio} – ${LEGAL.autore}`,"www.fpmwebdesigntech.it · "+FPM_MAIL],L,36);
   const eu=n=>n.toFixed(2).replace(".",",").replace(/\B(?=(\d{3})+(?!\d))/g,".")+" €";
-  const righe=[["Numero",`${new Date(p.at).getFullYear()}/${p.n}`],["Ricevuto da",`${CLINIC.ragione}, ${CLINIC.address}`],["Data del bonifico",dataIt(p.data)],["Riferimento (TRN/CRO)",p.cro||"—"],["Importo netto ricevuto",eu(p.importo)],["Causale",p.causale||"Compensi FPM"],["Confermato da FPM il",dataIt(p.confAt)]];
+  const righe=[["Numero",`${new Date(p.at).getFullYear()}/${p.n}`],["Ricevuto da",`${CLINIC.ragione}, ${CLINIC.address}`],["Data del pagamento",dataIt(p.data)],["Metodo",METODI_PAG[p.metodo]||p.metodo],["Riferimento (TRN/CRO)",p.cro||"—"],["Importo netto ricevuto",eu(p.importo)],["Causale",p.causale||"Compensi FPM"],["Stato",(STATI_PAG[p.stato]||[,p.stato])[1]],["Confermato da FPM il",dataIt(p.confAt)]];
   let y=54;pdf.setFontSize(11);for(const[a,b]of righe){pdf.setFont("helvetica","bold");pdf.text(a,L,y);pdf.setFont("helvetica","normal");pdf.text(pdf.splitTextToSize(String(b),110),80,y);y+=9}
-  pdf.setFontSize(9);pdf.text(pdf.splitTextToSize("Compensi per l’utilizzo del software Clinia App (1,50 € per ora firmata nei pacchetti). L’eventuale ritenuta d’acconto è a carico del committente, che la versa con F24.",170),L,y+8);
-  pdf.text(`Documento generato da Clinia App il ${new Date().toLocaleDateString("it-IT")}.`,L,285);
+  pdf.setFontSize(9);pdf.text(pdf.splitTextToSize("Compensi per l’utilizzo del software Clinia App (1,50 € per ora acquistata nei pacchetti). Ricevuta di quietanza tra le parti: non sostituisce la documentazione fiscale prevista dalla legge. L’eventuale ritenuta d’acconto è a carico del committente.",170),L,y+8);
   salvaPdf(pdf.output("blob"),`Ricevuta_FPM_${new Date(p.at).getFullYear()}_${p.n}.pdf`)}
 
-/* ---------- FPM · attivazione e pagamenti di Clinia ---------- */
-function fpmPagClinia(){v52Init();const att=S.pagFpm.filter(p=>p.stato==="attesa"),cond=condizioniAttivazione(),st=statiBanca();
-  return sez("Attivazione di Clinia",`${cond.map(([t,ok])=>`<p class="small">${ok?"✅":"⬜"} ${t}</p>`).join("")}<p class="small">${cliniaAttiva()?`🟢 <b>Area Clinia attiva</b>${S.attiv.sblocco?" (sblocco straordinario del "+dataIt(S.attiv.sblocco.at)+")":""}`:"🔒 <b>Area Clinia bloccata</b>"}</p>
-    ${S.attiv.sblocco?`<button class="btn ghost sm" data-act="riblocca">Togli lo sblocco straordinario</button>`:cliniaAttiva()?"":`<form class="row" data-form="sblocco" style="gap:8px;flex-wrap:wrap;align-items:flex-end" novalidate>${campo("motivo","Sblocco straordinario: motivo","",{ph:"Es. pagamento ricevuto in contanti",st:"flex:1;min-width:200px"})}<button class="btn primary sm" type="submit">Sblocca ora</button></form><p class="tiny">Usalo solo per un pagamento che hai davvero ricevuto o per un motivo che puoi documentare: resta nel registro attività.</p>`}`)
-  +sez(`Pagamenti di Clinia da confermare${att.length?" · "+att.length:""}`,`${fpmIban()?"":`<p class="small" style="color:var(--warn)">⚠️ Inserisci il tuo IBAN (Profilo → Come ricevi i pagamenti): Clinia lo vede per il bonifico.</p>`}
-    ${att.length?att.map(p=>`<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:8px"><span class="small">#${p.n} · <b>${eur(p.importo)}</b> · bonifico del ${dataIt(p.data)}${p.cro?" · "+esc(p.cro):""} · ${p.tipo==="iniziale"?"pagamento iniziale":"compensi"}</span><span class="tiny">Controlla sul tuo conto che il denaro sia arrivato, poi conferma.</span>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary sm" data-act="pagConferma" data-id="${p.id}">✅ Ricevuto</button><button class="btn ghost sm" data-act="pagRifiuta" data-id="${p.id}">Non risulta</button></div></div>`).join(""):`<p class="small muted">Nessun pagamento in attesa.</p>`}
-    <dl class="ledger small"><dt>Maturati</dt><dd>${eur(ledgerTot())}</dd><dt>Ricevuti</dt><dd>${eur(pagConfermati())}</dd><dt>In attesa</dt><dd>${eur(pagInAttesa())}</dd><dt><b>Ancora da ricevere</b></dt><dd><b>${eur(daPagareFpm())}</b></dd></dl>`)
-  +sez("Conto di Clinia",["iban","banca","istant","api"].map(k=>pallino(...st[k])).join(""))}
+/* ---------- 52.15 · Conto dello specialista (facoltativo) ---------- */
+function contoSpecialistaHTML(){if(!isPro()||isOwner()||!S.proId)return "";const a=S.payAcc[S.proId]||{},salt=S.bancaSalta&&S.bancaSalta[S.proId];
+  return `<section class="card stack" style="gap:8px"><h3>Conto corrente (facoltativo)</h3>
+   ${a.last4?pallino("verde","IBAN verificato",`${esc(a.holder||"")} · ••••${esc(a.last4)}${a.banca?" · "+esc(a.banca):""}`)+pallino("grigio","Pagamenti dall’app","Non ancora abilitati: per ora nessun pagamento passa da qui."):pallino("grigio",salt?"Configurazione rimandata":"Conto non configurato","Non serve per usare Clinia: ore, stanze, messaggi e appuntamenti funzionano lo stesso.")}
+   ${UI.contoSpec?`<form class="stack" data-form="contoSpec" style="gap:8px" novalidate>${campo("holder","Intestatario",a.holder||(doc(S.proId)||{}).name)}${campo("iban","IBAN","",{ph:"IT00 X000 0000 0000 0000 0000 000"})}<p class="err" id="cs-err"></p><div class="row" style="gap:8px"><button class="btn primary sm" type="submit">Verifica e salva</button><button class="btn ghost sm" type="button" data-act="contoSpec" data-v="">Annulla</button></div></form>`
+   :`<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-act="contoSpec" data-v="1">${a.last4?"Modifica IBAN":"Configura conto corrente"}</button>${a.last4?`<button class="btn ghost sm" data-act="contoSpecVer">Verifica IBAN</button>`:`<button class="btn ghost sm" data-act="contoSalta">Salta</button><button class="btn ghost sm" data-act="contoSalta" data-v="dopo">Configura successivamente</button>`}</div>`}</section>`}
+const _profileTab52=profileTab;profileTab=function(){const h=_profileTab52(),x=contoSpecialistaHTML();return x?h.replace(/<\/div>\s*$/,x+"</div>"):h};
 
 /* ---------- Collegamenti con le sezioni esistenti ---------- */
 const _cliniaTab52=cliniaTab;cliniaTab=function(){v52Init();const blocc=isOwner()&&!cliniaAttiva();if(blocc)UI.cliSeg="banca";
   let h=_cliniaTab52();const chip=`<button class="chip ${UI.cliSeg==="banca"?"on":""}" data-act="cliSeg" data-v="banca" role="tab" aria-selected="${UI.cliSeg==="banca"}">Banca e FPM</button>`;
-  h=h.replace(/(<div class="chips" role="tablist">)([\s\S]*?)(<\/div>)/,(m,a,b,c)=>a+(blocc?"":b.replace(/(<button class="chip[^>]*data-v="gest")/,chip+"$1"))+(blocc?chip:"")+c);
-  if(!blocc&&!h.includes('data-v="banca"'))h=h.replace(/(<div class="chips" role="tablist">[\s\S]*?)(<\/div>)/,(m,a,b)=>a+chip+b);
+  h=h.replace(/(<div class="chips" role="tablist">)([\s\S]*?)(<\/div>)/,(m,a,b,c)=>a+(blocc?chip:b.replace(/(<button class="chip[^>]*data-v="gest")/,chip+"$1"))+c);
   if(UI.cliSeg==="banca"){const i=h.indexOf("</div>",h.indexOf('role="tablist"'))+6;h=h.slice(0,i)+bancaClinia()+"</div>"}
   return h};
-const _stanzeTab52=stanzeTab;stanzeTab=function(){if(isOwner()&&!cliniaAttiva())return `<div class="pad stack" style="gap:16px"><h1 class="ptitle">Studi</h1><section class="card stack" style="gap:8px;border-color:var(--warn);background:var(--warn-soft)"><h3>${ic("lock","sm")} Si apre dopo l’attivazione</h3><p class="small">Completa i passaggi in Clinia → Banca e FPM: IBAN, file Excel dei medici e pagamento iniziale a FPM.</p><button class="btn primary sm" data-act="tab" data-v="clinia">Vai a Banca e FPM</button></section></div>`;return _stanzeTab52()};
-const _fpmToolsTab52=fpmToolsTab;fpmToolsTab=function(){const on=UI.toolSeg==="pagcli",n=S.pagFpm.filter(p=>p.stato==="attesa").length;
-  let h=_fpmToolsTab52().replace(/(<div class="chips" role="tablist">)/,`$1<button class="chip ${on?"on":""}" data-act="toolSeg" data-v="pagcli" role="tab" aria-selected="${on}">Clinia: pagamenti e attivazione${n?" · "+n:""}</button>`);
-  if(on){const i=h.indexOf("</div>",h.indexOf('role="tablist"'))+6;h=h.slice(0,i)+fpmPagClinia()+"</div>"}return h};
-SOLO_CLINIA.push("bancaIban","pagaFpm");
+const _stanzeTab52=stanzeTab;stanzeTab=function(){if(isOwner()&&!cliniaAttiva())return `<div class="pad stack" style="gap:16px"><h1 class="ptitle">Studi</h1><section class="card stack" style="gap:8px;border-color:var(--warn);background:var(--warn-soft)"><h3>${ic("lock","sm")} Si apre dopo l’attivazione</h3><p class="small">${MSG_ATTIVAZIONE}</p><button class="btn primary sm" data-act="tab" data-v="clinia">Vai a Banca e FPM</button></section></div>`;return _stanzeTab52()};
+const _fpmToolsTab52=fpmToolsTab;fpmToolsTab=function(){const on=UI.toolSeg==="pagcli",n=S.pagFpm.filter(p=>p.stato==="disposto").length+(S.attiv.excel&&!exApprovato()?1:0);
+  let h=_fpmToolsTab52().replace(/(<div class="chips" role="tablist">)/,`$1<button class="chip ${on?"on":""}" data-act="toolSeg" data-v="pagcli" role="tab" aria-selected="${on}">Banca e compensi${n?" · "+n:""}</button>`);
+  if(on){const i=h.indexOf("</div>",h.indexOf('role="tablist"'))+6;h=h.slice(0,i)+bancaFpm()+"</div>"}return h};
+SOLO_CLINIA.push("pagaFpm");
 
+/* ---------- Azioni ---------- */
 Object.assign(ACT,{
   bancaIban:()=>{UI.bancaForm=true;render()},bancaFormChiudi:()=>{UI.bancaForm=false;render()},
+  fpmIban:()=>{UI.fpmIbanForm=true;render()},fpmIbanChiudi:()=>{UI.fpmIbanForm=false;render()},
   bancaVerConto:()=>{const ib=ibanClinia();if(!ib)return toast("Inserisci prima l’IBAN");S.banca.contoAt=Date.now();save();toast(ibanOk(ib)?`IBAN valido · ${bancaDaIban(ib)||"banca da verificare"}`:"IBAN non valido");render()},
-  bancaVerIstant:()=>{const ib=ibanClinia();if(!ib||!ibanOk(ib))return toast("Serve un IBAN valido");S.banca.istantAt=Date.now();save();toast("Bonifici istantanei disponibili sul conto di Clinia");render()},
-  bancaVerApi:()=>{UI.bancaApiInfo=true;S.banca.apiVerAt=Date.now();save();toast(S.banca.api==="autorizzato"?"Collegamento attivo":S.banca.api==="richiesta"?"In attesa di autorizzazione":"Collegamento diretto non configurato: si paga con bonifico istantaneo");render()},
+  bancaVerIstant:()=>{const ib=ibanClinia();if(!ib||!ibanOk(ib))return toast("Serve un IBAN valido");S.banca.istantAt=Date.now();save();toast(ib.startsWith("IT")?"Bonifici istantanei disponibili sul conto di Clinia":"Da verificare con la banca");render()},
+  bancaVerApi:()=>{UI.bancaApiInfo=true;S.banca.apiVerAt=Date.now();save();toast(S.banca.api==="autorizzato"?"Collegamento attivo":S.banca.api==="richiesta"?"Collegamento da autorizzare":"Collegamento diretto non disponibile: si paga con bonifico istantaneo");render()},
   bancaApiInfo:()=>{UI.bancaApiInfo=!UI.bancaApiInfo;render()},
-  bancaAutorizza:()=>{UI.doppia={titolo:"Chiedere il collegamento diretto?",testo:"Avvia la richiesta per collegare Clinia App alle API di Intesa Sanpaolo (SmartHub).",testo2:"Non si attiva nessun servizio e nessun costo: FPM riceve la richiesta e verifica con la banca condizioni e costi, poi decide. Confermi?",
-    fn:()=>{S.banca.api="richiesta";S.banca.apiAt=Date.now();logA("Richiesta collegamento banca","Intesa Sanpaolo SmartHub");notifFPM("banca","Clinia chiede il collegamento con Intesa",`Conto ${bancaDaIban(ibanClinia())||""}: verifica condizioni e costi SmartHub prima di autorizzare.`);UI.bancaApiInfo=true;save();toast("Richiesta inviata a FPM");render()}};UI.sheet={type:"doppia",step:1};render()},
-  pagaFpm:d=>{const iniz=d.v==="iniziale",ex=S.attiv.excel,imp=iniz&&ex?ex.compenso:daPagareFpm();if(!(imp>0))return toast("Niente da pagare in questo momento");
-    if(!fpmIban())notifFPM("banca","Inserisci il tuo IBAN","Clinia vuole pagarti con bonifico istantaneo ma nell’app manca il tuo IBAN.");
-    UI.pagaFpm={tipo:iniz?"iniziale":"periodico",importo:r2(imp),causale:iniz?`Clinia App - compensi FPM iniziali (${String(ex.ore).replace(".",",")} h x 1,50)`:`Clinia App - compensi FPM al ${dataIt(Date.now())}`};render()},
+  bancaAutorizza:()=>{UI.doppia={titolo:"Chiedere il collegamento diretto?",testo:"Avvia la richiesta per collegare Clinia App alle API di Intesa Sanpaolo (SmartHub).",testo2:"Non si attiva nessun servizio e nessun costo: FPM verifica con la banca condizioni e costi, poi decide. Confermi?",
+    fn:()=>{S.banca.api="richiesta";S.banca.apiAt=Date.now();logA("Richiesta collegamento banca","Intesa Sanpaolo SmartHub");notifFPM("banca","Il collegamento bancario CLINIA necessita di verifica","Clinia chiede il collegamento con Intesa SmartHub: verifica condizioni e costi prima di autorizzare.");UI.bancaApiInfo=true;save();toast("Richiesta inviata a FPM");render()}};UI.sheet={type:"doppia",step:1};render()},
+  pagaFpm:d=>{const iniz=d.v==="iniziale";if(iniz&&!exApprovato())return toast("Il riepilogo iniziale deve essere approvato da FPM");
+    const cs=iniz?creditiIniziali().filter(c=>c.stato==="attesa_pag"&&!inPagamento(c.id)):pendenti().filter(c=>!inPagamento(c.id)&&!(S.attiv.excel&&(S.attiv.excel.crediti||[]).includes(c.id)));
+    const imp=r2(cs.reduce((t,c)=>t+compDovutoC(c),0));if(!(imp>0))return toast("Niente da pagare: i compensi sono già in pagamento o saldati");
+    if(!fpmIban())notifFPM("banca","Inserisci il tuo IBAN","Clinia vuole pagarti ma nell’app manca il tuo IBAN di accredito.");
+    const ore=r2(cs.reduce((t,c)=>t+(c.oreComp??c.ore),0));
+    UI.pagaFpm={tipo:iniz?"iniziale":"pacchetti",crediti:cs.map(c=>c.id),importo:imp,causale:`Clinia App - compensi FPM ${iniz?"iniziali":"nuovi pacchetti"} (${String(ore).replace(".",",")} h x 1,50)`};
+    addNotif("titolare","pagamento_fpm",`Il compenso FPM ${iniz?"iniziale":"relativo al nuovo contratto"} è pari a ${eur(imp)}`,"Fai il bonifico istantaneo dall’app della banca.");render()},
   pagaFpmChiudi:()=>{UI.pagaFpm=null;render()},
   copia:async d=>{try{await navigator.clipboard.writeText(d.v);toast("Copiato")}catch(e){toast("Tieni premuto il testo per copiarlo")}},
   storicoPag:()=>{UI.storicoPag=!UI.storicoPag;render()},
   ricevutaPag:d=>{const p=S.pagFpm.find(x=>x.id===d.id);if(p)ricevutaPagamento(p)},
+  reportPdf:()=>reportPdf(),rendXlsx:()=>rendicontoXlsx(),
   excelImporta:()=>{const x=UI.excel,car=x.righe.filter(r=>r.stato==="da caricare"),ore=r2(car.reduce((t,r)=>t+r.ore,0));
-    UI.doppia={titolo:"Importare i medici?",testo:`<b>${car.length}</b> pacchetti, <b>${oreFmt(ore)}</b>${x.righe.some(r=>r.perc)?" e "+x.righe.filter(r=>r.perc).length+" medico a percentuale":""}. Le ore diventano subito attive nell’app di ogni medico.`,testo2:`Il compenso FPM di ${eur(r2(ore*CANONE_ORA))} (${oreFmt(ore)} × ${eur(CANONE_ORA)}) diventa il pagamento iniziale. Confermi definitivamente?`,fn:excelImporta};UI.sheet={type:"doppia",step:1};render()},
+    UI.doppia={titolo:"Importare la scheda medici?",testo:`<b>${car.length}</b> pacchetti, <b>${oreFmt(ore)}</b> da attivare${x.righe.some(r=>r.perc)?", "+x.righe.filter(r=>r.perc).length+" medico a percentuale":""}.`,testo2:"I pacchetti restano in attesa: si attivano quando FPM approva il riepilogo e conferma il pagamento iniziale. Confermi?",fn:excelImporta};UI.sheet={type:"doppia",step:1};render()},
   excelAnnulla:()=>{UI.excel=null;render()},
-  pagConferma:d=>{const p=S.pagFpm.find(x=>x.id===d.id);if(!p)return;p.stato="confermato";p.confAt=Date.now();logA("Pagamento Clinia ricevuto",`#${p.n} · ${eur(p.importo)}`);addNotif("titolare","ricezione_confermata","FPM ha ricevuto il pagamento",`${eur(p.importo)} del ${dataIt(p.data)}: puoi scaricare la ricevuta.`);save();controllaAttivazione();toast("Pagamento confermato");render()},
-  pagRifiuta:d=>{const p=S.pagFpm.find(x=>x.id===d.id);if(!p)return;UI.doppia={titolo:"Il pagamento non risulta?",testo:`#${p.n} · ${eur(p.importo)} del ${dataIt(p.data)}.`,testo2:"Clinia riceve un avviso e potrà rifare il pagamento. Confermi?",fn:()=>{p.stato="rifiutato";p.motivo="non risulta sul conto di FPM";logA("Pagamento Clinia non risulta",`#${p.n}`);addNotif("titolare","pagamento_fpm","Pagamento non ricevuto da FPM",`${eur(p.importo)} del ${dataIt(p.data)} non risulta sul conto: controlla il bonifico o scrivi a FPM.`);save();render()}};UI.sheet={type:"doppia",step:1};render()},
-  riblocca:()=>{delete S.attiv.sblocco;S.attiv.attivataAt=null;logA("Sblocco straordinario tolto","");save();render()}
+  pagRifiuta:d=>{const p=S.pagFpm.find(x=>x.id===d.id);if(!p)return;UI.doppia={titolo:"Il pagamento non risulta?",testo:`#${p.n} · ${eur(p.importo)} del ${dataIt(p.data)}.`,testo2:"Clinia riceve un avviso e potrà rifare il pagamento. Confermi?",fn:()=>{p.stato="rifiutato";p.confAt=Date.now();logA("Pagamento rifiutato",`#${p.n}`);addNotif("titolare","pagamento_fpm",`Attenzione: il pagamento di ${eur(p.importo)} non è andato a buon fine`,"Non risulta sul conto di FPM: controlla il bonifico con la banca prima di rifarlo.");notifFPM("pagamento_fpm",`Pagamento di ${eur(p.importo)} segnato come non ricevuto`,"");save();render()}};UI.sheet={type:"doppia",step:1};render()},
+  riblocca:()=>{UI.doppia={titolo:"Bloccare l’area Clinia?",testo:"Marco torna a vedere solo Banca e FPM.",testo2:"Pagamenti, pacchetti e dati restano. Confermi?",fn:()=>{S.attiv.attivataAt=null;S.attiv.bloccataAt=Date.now();logA("Area Clinia bloccata da FPM","");save();render()}};UI.sheet={type:"doppia",step:1};render()},
+  contoSpec:d=>{UI.contoSpec=!!d.v;render()},
+  contoSpecVer:()=>{const a=S.payAcc[S.proId]||{};toast(a.last4?"IBAN verificato":"Nessun IBAN")},
+  contoSalta:d=>{S.bancaSalta=S.bancaSalta||{};S.bancaSalta[S.proId]=d.v||"salta";save();toast(d.v==="dopo"?"Lo configuri quando vuoi dal profilo":"Va bene: Clinia funziona lo stesso");render()}
 });
-FORMS.bancaIban=f=>{const err=$("#bk-err"),v=ibanPulito(f.iban.value),h=f.holder.value.trim();err.textContent="";
+
+/* ---------- Moduli ---------- */
+FORMS.ibanSicuro=async f=>{const err=$("#ibs-err"),chi=f.dataset.chi,v=ibanPulito(f.iban.value),h=f.holder.value.trim();err.textContent="";
+  if(chi==="clinia"&&!isOwner())return toast("Solo Marco modifica il conto di Clinia");if(chi==="fpm"&&!isFpm())return;
   if(h.length<3)return err.textContent="Scrivi l’intestatario.";if(!ibanOk(v))return err.textContent="L’IBAN non è valido: controlla lettere e cifre.";
-  const nb=f.nomeBanca.value.trim()||bancaDaIban(v)||"";S.payAcc.clinia={tipo:"iban",holder:h,last4:v.slice(-4),country:v.slice(0,2),iban:v.replace(/(.{4})/g,"$1 ").trim(),at:Date.now()};
-  Object.assign(S.banca,{ragione:f.ragione.value.trim(),nomeBanca:nb,contoAt:Date.now(),istantAt:v.startsWith("IT")?Date.now():null});
-  try{DB.saveIban("clinia",S.payAcc.clinia)}catch(e){}logA("Conto di Clinia aggiornato",`${nb} ••••${v.slice(-4)}`);notifFPM("banca","Clinia ha inserito il conto",`${nb||"Banca"} ••••${v.slice(-4)}`);
-  UI.bancaForm=false;save();controllaAttivazione();toast(`Conto salvato · ${nb||"banca da verificare"}`);render()};
+  const cred=chi==="fpm"?credFpm():credOwner(),salt=chi==="fpm"?"clinia-fpm:":"clinia-titolare:";
+  if(!(await pwOk(salt,f.pw.value,cred.hash)))return err.textContent="Password non corretta: per sicurezza serve quella del tuo accesso.";
+  const nb=f.nomeBanca.value.trim()||bancaDaIban(v)||"",vecchio=chi==="fpm"?fpmIban():ibanClinia();
+  UI.doppia={titolo:chi==="fpm"?"Cambiare il conto di accredito?":"Cambiare il conto di pagamento?",testo:`${esc(h)} · <b>${esc(ibanBello(v))}</b>${nb?" · "+esc(nb):""}`,testo2:"Il nuovo IBAN vale per i prossimi pagamenti; quelli già disposti restano sul vecchio. Confermi definitivamente?",
+    fn:()=>{const acc={tipo:"iban",holder:h,last4:v.slice(-4),country:v.slice(0,2),iban:ibanBello(v),banca:nb,at:Date.now(),verificatoAt:Date.now()};
+      if(chi==="fpm"){S.payAcc.fpm=acc;S.fpm.anag={...S.fpm.anag,iban:v};UI.fpmIbanForm=false}else{S.payAcc.clinia=acc;Object.assign(S.banca,{ragione:f.ragione.value.trim(),contoAt:Date.now(),istantAt:Date.now()});UI.bancaForm=false}
+      S.ibanLog.push({at:Date.now(),chi,da:vecchio?"••••"+vecchio.slice(-4):"—",a:"••••"+v.slice(-4)});try{DB.saveIban(chi,acc)}catch(e){}
+      logA(chi==="fpm"?"IBAN FPM modificato":"IBAN Clinia modificato",`••••${v.slice(-4)}`);notifFPM("sicurezza","È stata effettuata una modifica dell’IBAN",`${chi==="fpm"?"Conto di accredito FPM":"Conto di pagamento Clinia"}: ••••${v.slice(-4)}${nb?" · "+nb:""}. Se non sei stato tu, cambia subito le password.`);
+      if(chi==="clinia")addNotif("titolare","sicurezza","Conto di pagamento modificato",`••••${v.slice(-4)}${nb?" · "+nb:""}.`);
+      save();toast("IBAN verificato e salvato");render()}};UI.sheet={type:"doppia",step:1};render()};
 FORMS.pagaFpm=f=>{const err=$("#pf-err"),imp=numIt(f.importo.value),ds=f.data.value,P=UI.pagaFpm;if(!P)return;
   if(!ds||ds>today())return err.textContent="La data non può essere nel futuro.";if(!(imp>0))return err.textContent="Scrivi l’importo pagato.";
-  const n=(S.pagFpm.reduce((m,p)=>Math.max(m,p.n),0)||0)+1,p={id:uid(),n,tipo:P.tipo,importo:r2(imp),data:ds,cro:f.cro.value.trim(),causale:P.causale,stato:"attesa",at:Date.now()};
-  S.pagFpm.push(p);UI.pagaFpm=null;logA("Pagamento a FPM segnalato",`#${n} · ${eur(p.importo)}`);notifFPM("pagamento_fpm","Clinia ha fatto un bonifico",`${eur(p.importo)} del ${dataIt(ds)}${p.cro?" · "+p.cro:""}. Controlla il conto e conferma in Strumenti FPM.`);save();toast("Fatto: FPM conferma appena vede l’accredito");render()};
-FORMS.sblocco=f=>{const mo=f.motivo.value.trim();if(mo.length<5)return toast("Scrivi il motivo dello sblocco");UI.doppia={titolo:"Sblocco straordinario?",testo:`Motivo: ${esc(mo)}.`,testo2:"L’area di Clinia si apre subito, anche senza tutte le condizioni. Resta nel registro. Confermi?",fn:()=>{S.attiv.sblocco={at:Date.now(),motivo:mo};logA("Sblocco straordinario Clinia",mo);save();controllaAttivazione();toast("Area Clinia sbloccata");render()}};UI.sheet={type:"doppia",step:1};render()};
-app.addEventListener("change",async e=>{const el=e.target;if(el.dataset.change!=="excelMedici"||!el.files[0])return;const f=el.files[0];el.value="";
+  if(P.crediti.some(inPagamento))return err.textContent="Questi compensi sono già in pagamento: niente doppi bonifici.";
+  const cro=f.cro.value.trim();if(cro&&S.pagFpm.some(p=>p.cro===cro&&!["rifiutato","fallito"].includes(p.stato)))return err.textContent="Questo codice di bonifico è già registrato.";
+  const n=(S.pagFpm.reduce((m,p)=>Math.max(m,p.n),0)||0)+1,p={id:uid(),n,tipo:P.tipo,crediti:P.crediti,dovuto:P.importo,importo:r2(imp),data:ds,metodo:S.banca.api==="autorizzato"?"istantaneo_app":"istantaneo_manuale",cro,causale:P.causale,ibanBenef:fpmIban(),stato:"disposto",operatore:"Clinia",at:Date.now()};
+  S.pagFpm.push(p);UI.pagaFpm=null;logA("Bonifico a FPM disposto",`#${n} · ${eur(p.importo)}`);
+  addNotif("titolare","pagamento_fpm","Il bonifico è stato disposto","Il pagamento è in attesa di conferma FPM.");
+  notifFPM("pagamento_fpm",`Marco ha disposto un bonifico istantaneo di ${eur(p.importo)} a favore di FPM`,`Il pagamento di ${eur(p.importo)} è in attesa della tua verifica. Verifica l’accredito sul tuo conto corrente e conferma il pagamento.`);
+  save();toast("Bonifico registrato: FPM conferma appena vede l’accredito");render()};
+FORMS.confermaRicevuto=f=>{const p=S.pagFpm.find(x=>x.id===f.dataset.id),ric=numIt(f.ricevuto.value);if(!p)return;if(!(ric>0))return toast("Scrivi l’importo arrivato");
+  UI.doppia={titolo:"Confermi il pagamento ricevuto?",testo:`#${p.n} · ${eur(ric)} arrivati sul tuo conto.`,testo2:`I pacchetti saldati per intero si attivano subito${p.tipo==="iniziale"?" e l’area Clinia si sblocca":""}. Confermi?`,fn:()=>{const r=confermaPagamento(p,ric,S.banca.api!=="autorizzato");toast(r==="parziale"?"Registrato come pagamento parziale":r==="confermato"?"Pagamento confermato":"Era già confermato");render()}};UI.sheet={type:"doppia",step:1};render()};
+FORMS.altPag=async f=>{if(!isFpm())return;const err=$("#alt-err"),ids=[...f.querySelectorAll('input[name="cr"]:checked')].map(x=>x.value),imp=numIt(f.importo.value),ds=f.data.value,az=(f._azione||"pacchetto");err.textContent="";
+  if(!ids.length)return err.textContent="Scegli i pacchetti saldati.";if(!(imp>0))return err.textContent="Scrivi l’importo ricevuto.";if(!ds||ds>today())return err.textContent="Data non valida.";
+  if(ids.some(inPagamento))return err.textContent="Uno di questi pacchetti è già in un pagamento: confermalo da “Pagamenti da verificare”.";
+  const cro=f.cro.value.trim();if(cro&&S.pagFpm.some(p=>p.cro===cro&&!["rifiutato","fallito"].includes(p.stato)))return err.textContent="Questo riferimento è già registrato.";
+  const dov=r2(ids.map(id=>S.crediti.find(c=>c.id===id)).reduce((t,c)=>t+compDovutoC(c),0)),iniz=S.attiv.excel&&ids.some(id=>(S.attiv.excel.crediti||[]).includes(id));
+  let all=null;const fl=f.allegato.files[0];if(fl){all=uid();if(!(await IDB.set("ricpag:"+all,{name:fl.name,blob:fl})))all=null}
+  UI.doppia={titolo:az==="sblocca"?"Confermare e sbloccare CLINIA?":"Confermare e attivare i pacchetti?",testo:`Ricevuti <b>${eur(imp)}</b> il ${dataIt(ds)} · ${esc(METODI_PAG[f.metodo.value])}${cro?" · "+esc(cro):""}. Dovuto per i pacchetti scelti: ${eur(dov)}.`,testo2:imp+0.005<dov?"L’importo è inferiore al dovuto: verrà registrato come pagamento parziale e nessun pacchetto si attiva. Confermi?":`Si attivano ${ids.length} pacchetti${iniz?" e l’area Clinia si sblocca":""}. L’operazione resta nel registro. Confermi definitivamente?`,
+    fn:()=>{const n=(S.pagFpm.reduce((m,p)=>Math.max(m,p.n),0)||0)+1,p={id:uid(),n,tipo:iniz?"iniziale":"pacchetti",crediti:ids,dovuto:dov,importo:r2(imp),data:ds,metodo:f.metodo.value,cro,causale:f.causale.value.trim(),note:f.note.value.trim(),allegato:all,ibanBenef:fpmIban(),stato:"disposto",operatore:"FPM",at:Date.now()};
+      S.pagFpm.push(p);const r=confermaPagamento(p,imp,true);toast(r==="parziale"?"Registrato come pagamento parziale":"Pagamento alternativo confermato");render()}};UI.sheet={type:"doppia",step:1};render()};
+FORMS.approvaRiep=f=>{if(!isFpm())return;const cs=creditiIniziali();for(const c of cs){const el=f["c_"+c.id];if(!el)continue;const v=numIt(el.value);if(!(v>=0)||v>c.ore*10)return toast("Controlla le ore di "+docNome(c.docId));}
+  const prev=cs.map(c=>({c,v:r2(numIt(f["c_"+c.id].value))})),tot=r2(prev.reduce((t,x)=>t+x.v*tarC(x.c),0));
+  UI.doppia={titolo:"Approvare il riepilogo iniziale?",testo:`Totale compenso FPM: <b>${eur(tot)}</b> su ${prev.length} pacchetti.`,testo2:"Marco vedrà il pulsante per il pagamento iniziale. I pacchetti senza compenso si attivano subito. Confermi?",
+    fn:()=>{sincLedger();for(const{c,v}of prev){c.oreComp=v;const l=S.ledger.find(x=>x.ref===c.id&&x.tipo==="compenso");if(l&&Math.abs(l.importo-compC(c))>0.004)S.ledger.push({id:uid(),ref:c.id,tipo:"rettifica",docId:c.docId,ore:r2(v-l.ore),tariffa:tarC(c),importo:r2(compC(c)-l.importo),motivo:"ore soggette a compenso approvate da FPM",at:Date.now()})}
+      S.attiv.excel.approvatoAt=Date.now();attivaCrediti(cs.filter(c=>compC(c)===0).map(c=>c.id));
+      logA("Riepilogo iniziale approvato",eur(tot));addNotif("titolare","pagamento_fpm",`CLINIA deve corrispondere a FPM un importo complessivo di ${eur(dovutoIniziale())}`,"Vai su Clinia › Banca e FPM › Effettua pagamento iniziale FPM.");
+      save();controllaAttivazione();toast("Riepilogo approvato");render()}};UI.sheet={type:"doppia",step:1};render()};
+FORMS.contoSpec=f=>{const err=$("#cs-err"),v=ibanPulito(f.iban.value);if(!ibanOk(v))return err.textContent="L’IBAN non è valido.";S.payAcc[S.proId]={tipo:"iban",holder:f.holder.value.trim(),last4:v.slice(-4),country:v.slice(0,2),banca:bancaDaIban(v)||"",at:Date.now()};
+  S.ibanLog.push({at:Date.now(),chi:"spec:"+S.proId,a:"••••"+v.slice(-4)});UI.contoSpec=false;logA("IBAN specialista inserito",docNome(S.proId));save();toast("IBAN verificato"+(bancaDaIban(v)?" · "+bancaDaIban(v):""));render()};
+// il pulsante premuto nel modulo dei pagamenti alternativi
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('form[data-form="altPag"] button[name="azione"]');if(b)b.form._azione=b.value},true);
+
+/* ---------- Cambi nei campi ---------- */
+app.addEventListener("change",async e=>{const el=e.target,k=el.dataset.change;
+  if(k==="excelOre"&&UI.excel){const r=UI.excel.righe[+el.dataset.i],v=numIt(el.value);if(r&&v>=0){r.ore=r2(v);if(!v)r.stato="senza ore"}render();return}
+  if(k!=="excelMedici"||!el.files[0])return;const f=el.files[0];el.value="";
   if(!/\.xlsx$/i.test(f.name))return toast("Serve un file Excel .xlsx (da Numbers: File › Esporta come › Excel)");
   try{toast("Leggo il file…");const r=await leggiExcel(f);UI.excel={file:f.name,...r};render()}catch(x){toast(x.message||"Non riesco a leggere il file")}});
 

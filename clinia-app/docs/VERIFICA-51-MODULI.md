@@ -224,3 +224,14 @@ Tutto quello che segue funziona nell'app (modalità prova sul dispositivo) ed è
 | Excel medici | Importazione dell'.xlsx (anche da Numbers) con anteprima e doppia conferma: pacchetti, stanza fissa, strumento, note, medico a percentuale | Clinia → Banca e FPM |
 
 **File di Marco del 30/11:** 10 medici riconosciuti, 9 pacchetti per **363 ore** (compenso FPM 544,50 € netti), Prof. Pierangeli a percentuale (nessuna ora); Simeone e Lassandro con Studio 1 fisso ed ecografo.
+
+### Modulo 52 definitivo (30/11/2026, seconda parte)
+- **52.6 / 52.13:** sblocco in due modi. A) collegamento bancario (quando sarà autorizzato); B) pagamento alternativo confermato da FPM con importo, data, metodo, pacchetti, causale, CRO, allegato e note. Messaggio di attivazione come da specifica. Regole anche nel database (migrazione 025: solo FPM conferma, una volta sola, pacchetti attivi solo se saldati per intero, prenotazioni bloccate finché Clinia non è attiva).
+- **52.7:** area FPM "Banca e compensi": IBAN di accredito con password e doppia conferma, maturati/ricevuti/da ricevere/in attesa/alternativi, storico, ricevute, report PDF, rendiconto Excel (.xlsx), previsione dei rinnovi.
+- **52.8 / 52.10:** compenso sulle ore acquistate; FPM approva quali ore dei pacchetti precedenti sono soggette a compenso (0 = escluse); un solo bonifico cumulativo.
+- **52.12 / 52.14:** un nuovo contratto resta "in attesa di attivazione" finché FPM non conferma il compenso; stati di pacchetti e pagamenti con colori.
+- **52.15:** conto corrente facoltativo dello specialista con SALTA e CONFIGURA SUCCESSIVAMENTE.
+- **52.18:** cambio IBAN con password, doppia conferma, registro e avviso di sicurezza; i pagamenti già disposti tengono il vecchio IBAN.
+- **52.20:** riepilogo giornaliero alle 22:00 (nell'app; e-mail quando si attiva il servizio).
+- **52.25:** schermata oscurata con la scritta "Schermata protetta…" quando l'app va in secondo piano.
+- **52.27:** codice sorgente madre consegnato in ZIP con `docs/CONSEGNA-CODICE.md`.

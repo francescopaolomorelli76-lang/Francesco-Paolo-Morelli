@@ -235,3 +235,34 @@ Tutto quello che segue funziona nell'app (modalità prova sul dispositivo) ed è
 - **52.20:** riepilogo giornaliero alle 22:00 (nell'app; e-mail quando si attiva il servizio).
 - **52.25:** schermata oscurata con la scritta "Schermata protetta…" quando l'app va in secondo piano.
 - **52.27:** codice sorgente madre consegnato in ZIP con `docs/CONSEGNA-CODICE.md`.
+
+---
+
+## Modulo 52 aggiornato (30/11/2026, versione finale)
+
+**Cosa c'era già e ho riusato:** importazione Excel, area banca di Marco, conferma FPM, doppia conferma, cambio IBAN con password, ricevute, report, previsioni, migrazione 025.
+**Cosa ho cambiato:** contatore unico al posto dei pagamenti per pacchetto; primo pagamento sulle ore di contratto (594,00 €) con 363 ore attivate; centro avvisi "Da risolvere"; regola per i medici a percentuale (proposta di Marco, approvazione FPM); turni fissi senza sovrapposizioni; causale con codice univoco; fisso annuale, carte, Stripe, PayPal e abbonamenti tolti dalle schermate; notifiche anonime sullo schermo bloccato; clausola di blocco/sblocco nel contratto (art. 3.4).
+
+### Collaudo (52.9)
+"Simulata" = provata con il browser di prova automatico, non su un telefono vero.
+
+| Voce | Esito |
+|---|---|
+| Importazione file di Marco: 10 medici, nomi corretti, nessun duplicato | Simulata ✅ |
+| Primo pagamento 594,00 €, ore attivate 363 | Simulata ✅ |
+| Pierangeli senza credito orario, compenso 0,00 €; prenota stanze senza credito | Simulata ✅ |
+| Avviso rosso Stanza 1; fasce sovrapposte rifiutate; nuovo turno in conflitto rifiutato | Simulata ✅ |
+| Avvisi grigi per giorni, orari e strumento | Simulata ✅ |
+| Banca da IBAN (03069 = Intesa Sanpaolo) e verifica formale | Simulata ✅ |
+| Causale con codice univoco (CLINIA-FPM-2026-0001) e pulsanti COPIA | Simulata ✅ |
+| "Ho fatto il bonifico" non azzera il contatore; la conferma FPM sì; secondo bonifico bloccato | Simulata ✅ |
+| Seconda conferma dello stesso pagamento rifiutata | Simulata nell'app ✅ · server: provata sul database di test locale ✅ (online da applicare) |
+| Marco non può confermare né sbloccare | App: pulsanti assenti ✅ · server: provato sul database di test ✅ (online da applicare) |
+| Nuovo contratto 50 h: +75,00 € al contatore, attivo solo dopo la conferma | Simulata ✅ |
+| Pagamento parziale: il contatore scende del ricevuto, pacchetto resta in attesa | Simulata ✅ |
+| Bonifico reale di prova Intesa → FPM | Non verificata (serve un bonifico vero) |
+| Notifiche push, e-mail ai due indirizzi FPM | Non verificata (servono Firebase e un servizio e-mail) |
+| Riepilogo delle 22:00 nell'app | Simulata ✅ |
+| Anti-screenshot Android | Non verificata (manca la versione Android) |
+| Oscuramento su iPhone (anteprima nel selettore delle app) | Simulata ✅ · su iPhone vero non verificata |
+| Account dimostrativi Apple e Google | Non fatti (da creare con i dati finti) |

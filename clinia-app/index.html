@@ -961,9 +961,7 @@ function loginScreen(){const reg=UI.loginMode==="register"&&!RES();return `<div 
   <div class="content"><form class="pad stack" data-form="login" novalidate>
    <h1 style="font-size:1.6rem;font-weight:800;margin-top:16px">${RES()?"Accesso riservato":reg?"Crea il tuo account":"Effettua il login al tuo account"}</h1>
    <p class="muted small">${RES()?`${ic("lock","sm")} Accesso riservato: <b>${UI.authRole==="fpm"?"FPM WebDesignTech":"Direzione Clinia"}</b>`:`Stai accedendo come <b>${UI.authRole==="paziente"?"paziente":"specialista"}</b>`}.</p>
-   ${RES()?"":`   <button type="button" class="social" data-act="social" data-v="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continua con Google</button>
-   <button type="button" class="social" data-act="social" data-v="apple"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:var(--ink)"><path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.8-1.1-2.9-4.1zM13.9 5.2c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>Continua con Apple</button>
-   <div class="or">o</div>`}
+   <!-- Accesso con Google/Apple tolto: non era un accesso reale (si entra con e-mail e password) -->
    <label class="inline-field">${ic("mail")}<input id="lg-email" name="email" type="email" autocomplete="email" placeholder="E-mail" required></label>
    <label class="inline-field">${ic("lock")}<input id="lg-pw" name="pw" type="${UI.showPw?"text":"password"}" autocomplete="${reg?"new-password":"current-password"}" placeholder="Password" required><button type="button" class="iconbtn" data-act="togglePw" aria-label="Mostra password" style="width:36px;height:36px">${ic("eye")}</button></label>
    ${reg?`<p class="tiny">Almeno 8 caratteri.</p>`:""}
@@ -2645,8 +2643,7 @@ const FORMS={
     if(!v("nome")||!v("cognome")){err.textContent="Inserisci nome e cognome.";return}
     const tel=v("tel").replace(/\s+/g,"");if(!/^\d{6,12}$/.test(tel)){err.textContent="Inserisci un numero di telefono valido, solo cifre.";return}
     if(!v("nascita")){err.textContent="Seleziona la data di nascita.";return}
-    S.user={nome:v("nome"),cognome:v("cognome"),pref:f.pref.value,tel:"",nascita:v("nascita"),pendingTel:tel};save();
-    UI.screen="otp";UI.buf="";UI.pinErr="";render();sendOtp()},
+    S.user={nome:v("nome"),cognome:v("cognome"),pref:f.pref.value,tel,nascita:v("nascita")};save();afterAuthFlow()}, // niente più codice SMS simulato: il numero si salva e basta
   hinfo:f=>{S.hinfo={gruppo:f.gruppo.value,altezza:f.altezza.value.trim(),peso:f.peso.value.trim(),allergie:f.allergie.value.trim(),farmaci:f.farmaci.value.trim(),patologie:f.patologie.value.trim(),share:f.share.checked};save();UI.stack.pop();toast("Informazioni sanitarie salvate")},
   family:f=>{const v=k=>f[k].value.trim();if(!v("nome")||!v("cognome")||!v("nascita")){$("#fa-err").textContent="Inserisci nome, cognome e data di nascita.";return}
     setTimeout(()=>f.reset());S.family.push({id:uid(),nome:v("nome"),cognome:v("cognome"),nascita:v("nascita"),rel:f.rel.value});save();toast(v("nome")+" aggiunto ai familiari")},
@@ -3110,8 +3107,8 @@ function cestinoRipristina(id){const x=S.cestino.find(y=>y.id===id);if(!x)return
 /* ---------- 23 · Registro compensi FPM: si aggiunge, non si cancella ---------- */
 function sincLedger(){let ch=false;const has=(ref,t)=>S.ledger.some(l=>l.ref===ref&&l.tipo===t);
   for(const c of S.crediti){
-    if((c.stato==="confermata"||c.stato==="annullato"||c.stato==="attesa_pag")&&(c.confAt||c.regAt)&&!has(c.id,"compenso")){const o=c.oreComp!=null?c.oreComp:(c.ore0??c.ore);S.ledger.push({id:uid(),ref:c.id,tipo:"compenso",docId:c.docId,ore:o,tariffa:tarC(c),importo:r2(o*tarC(c)),at:c.regAt||c.confAt});ch=true} // compenso maturato alla registrazione del contratto (52.8)
-    if(c.stato==="annullato"&&has(c.id,"compenso")&&!has(c.id,"storno")){const o=S.ledger.filter(l=>l.ref===c.id).reduce((t,l)=>t+l.ore,0);S.ledger.push({id:uid(),ref:c.id,tipo:"storno",docId:c.docId,ore:-o,tariffa:tarC(c),importo:r2(-o*tarC(c)),at:c.annullatoAt||Date.now()});ch=true}}
+    if((c.stato==="confermata"||c.stato==="annullato"||c.stato==="attesa_pag")&&(c.confAt||c.regAt)&&!has(c.id,"compenso")){const o=c.oreComp!=null?c.oreComp:(c.ore0??c.ore);S.ledger.push({id:c.id+":compenso",ref:c.id,tipo:"compenso",docId:c.docId,ore:o,tariffa:tarC(c),importo:r2(o*tarC(c)),at:c.regAt||c.confAt});ch=true} // compenso maturato alla registrazione del contratto (52.8)
+    if(c.stato==="annullato"&&has(c.id,"compenso")&&!has(c.id,"storno")){const o=S.ledger.filter(l=>l.ref===c.id).reduce((t,l)=>t+l.ore,0);S.ledger.push({id:c.id+":storno",ref:c.id,tipo:"storno",docId:c.docId,ore:-o,tariffa:tarC(c),importo:r2(-o*tarC(c)),at:c.annullatoAt||Date.now()});ch=true}}
   return ch}
 const ledgerTot=(f=()=>true)=>r2(S.ledger.filter(f).reduce((t,l)=>t+l.importo,0));
 const compensoAtteso=()=>r2(S.crediti.filter(c=>c.stato==="confermata"||c.stato==="attesa_pag").reduce((t,c)=>t+compC(c),0));
@@ -3920,6 +3917,128 @@ app.addEventListener("change",async e=>{const el=e.target,k=el.dataset.change;
   if(k!=="excelMedici"||!el.files[0])return;const f=el.files[0];el.value="";
   if(!/\.xlsx$/i.test(f.name))return toast("Serve un file Excel .xlsx (da Numbers: File › Esporta come › Excel)");
   try{toast("Leggo il file…");const r=await leggiExcel(f);UI.excel={file:f.name,...r};render()}catch(x){toast(x.message||"Non riesco a leggere il file")}});
+
+/* =====================================================================
+   COLLEGAMENTO AL DATABASE (01/12/2026) · dati condivisi tra FPM, Clinia, dottori e pazienti
+   · Accesso vero con e-mail e password (Supabase Auth). Ognuno vede solo ciò che le regole permettono
+     (migrazione 026): il server rifiuta qualsiasi scrittura non autorizzata, anche da un'app modificata.
+   · Ogni elemento (pacchetto, pagamento, visita, messaggio…) è una riga; si inviano solo le modifiche.
+   · Aggiornamenti in tempo reale; senza rete l'app continua con i dati del telefono e reinvia dopo.
+   · Si accende con CLOUD_ATTIVO=true dopo l'ok di FPM (migrazione 026 applicata online).
+   ===================================================================== */
+const CLOUD_ATTIVO=window.CLINIA_CLOUD!==undefined?!!window.CLINIA_CLOUD:false;
+const mailN=x=>String(x||"").trim().toLowerCase();
+const A_="admin",T_="titolare",SPEC=id=>"spec:"+id,USR=e=>"user:"+mailN(e);
+const visChat=t=>{const v=[t.a,t.b];if(!chatPaziente(t))v.push(A_);return [...new Set(v)]};
+// [chiave in S, tipo, chi la vede, chi la scrive, nome nel database]
+const SYNC_DEF=[
+  ["crediti","arr",c=>[A_,T_,SPEC(c.docId)],[A_,T_]],["pagFpm","arr",()=>[A_,T_],[A_,T_]],["ledger","arr",()=>[A_,T_],[A_,T_]],["log","arr",()=>[A_,T_],[A_,T_]],
+  ["rooms","arr",b=>["public",SPEC(b.doctorId),T_,A_],["*"]],
+  ["appts","arr",a=>[SPEC(a.doctorId),T_].concat(a.ownerEmail?[USR(a.ownerEmail)]:[]),["*"]],
+  ["notifs","arr",n=>[n.to],["*"]],
+  ["assenze","arr",a=>["public",SPEC(a.docId),T_,A_],["*"]],["attesa","arr",w=>[T_,USR(w.email)],["*"]],["ticket","arr",t=>[A_,USR(t.email)],["*"]],
+  ["rettifiche","arr",()=>[A_,T_],[A_,T_]],["rimborsi","arr",()=>[A_,T_],[A_,T_]],["attrezzi","arr",()=>[A_,T_],[A_,T_]],["compExtra","arr",()=>[A_,T_],[A_,T_]],
+  ["turniFissi","arr",()=>["public",T_,A_],[A_,T_]],["pagDott","arr",()=>[T_,A_],[A_,T_]],["entrate","arr",()=>[T_,A_],[A_,T_]],["expenses","arr",()=>[T_,A_],[A_,T_]],
+  ["incassi","arr",()=>[A_],[A_]],["costi","arr",()=>[A_],[A_]],["customDocs","arr",()=>["public",T_,A_],[A_,T_]],["ibanLog","arr",()=>[A_,T_],[A_,T_]],
+  ["accessi","map",(v,k)=>[A_,T_,SPEC(k),USR(v.email)],["*"]],["rimossi","map",()=>["public",A_,T_],[A_]],
+  ["assegnazioni","map",(v,k)=>[A_,T_,SPEC(k)],[A_,T_]],["modalita","map",(v,k)=>[A_,T_,SPEC(k)],[A_,T_]],["regolePerc","map",()=>[A_,T_],[A_,T_]],
+  ["noShow","map",()=>[T_,A_],[A_,T_]],["proProfile","map",(v,k)=>[SPEC(k),T_,A_],["*"]],["docPhotos","map",(v,k)=>["public",SPEC(k),T_,A_],["*"]],
+  ["svcCustom","map",(v,k)=>["public",SPEC(k),T_,A_],["*"]],["docOverrides","map",(v,k)=>["public",SPEC(k),T_,A_],["*"]],["pubblica","map",()=>["public",A_,T_],[A_,T_]],
+  ["persone","map",(v,k)=>[SPEC(k),T_],["*"]],["payAcc","map",(v,k)=>k==="fpm"||k==="clinia"?[A_,T_]:[SPEC(k)],["*"]],["chiusure","map",()=>["public",T_,A_],[A_,T_]],
+  ["attiv","obj",()=>[A_,T_],[A_,T_]],["banca","obj",()=>[A_,T_],[A_,T_]],["avvisi","obj",()=>[A_,T_],[A_,T_]],["store","obj",()=>[A_],[A_]],["fpm","obj",()=>[A_],[A_],"fpmset"]];
+const NO_CANC=new Set(["crediti","pagFpm","ledger","log","attiv","avvisi","regolePerc","compExtra","ibanLog"]);
+const CLOUD={on:false,c:null,last:{},timer:null,inCorso:null,errAt:0,
+  parti(){const a=S.auth;if(!a)return[];const p=[USR(a.email)];if(a.fpm)p.push(A_);if(a.owner)p.push(T_);if(S.proId&&!a.owner)p.push(SPEC(S.proId));return p},
+  scrive(w){return w.includes("*")||w.some(x=>this.parti().includes(x))},
+  async init(){if(!CLOUD_ATTIVO)return;try{
+      if(!window.supabase)await new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)});
+      this.c=window.supabase.createClient(SUPABASE.url,SUPABASE.anonKey);this.on=true;
+      const{data}=await this.c.auth.getSession();if(data&&data.session)await this.sessione(data.session.user);
+      this.c.channel("clinia-dati").on("postgres_changes",{event:"*",schema:"public",table:"app_dati"},()=>this.pullPresto()).subscribe();render()}
+    catch(e){console.warn("Database non raggiungibile: uso i dati del telefono",e);this.on=false;render()}},
+  // utente collegato: ruolo dal profilo sul server, mai dal telefono
+  async sessione(u){const{data:p}=await this.c.from("profiles").select("ruolo,nome,cognome,telefono,data_nascita").eq("id",u.id).maybeSingle();const r=(p&&p.ruolo)||"paziente",email=mailN(u.email);
+    S.auth={email,role:r==="admin"?"fpm":r==="paziente"?"paziente":"professionista",fpm:r==="admin",owner:r==="titolare",cloud:true};
+    if(r==="admin"){S.proId=null;S.user={nome:"Francesco Paolo",cognome:"Morelli",pref:"",tel:"riservato",nascita:""}}
+    else if(r==="titolare")S.proId=OWNER.doctorId;
+    if(p&&(p.nome||p.cognome)&&!S.user)S.user={nome:p.nome||"",cognome:p.cognome||"",pref:"+39",tel:p.telefono||"",nascita:p.data_nascita||""};
+    await this.pull(true);
+    if(r==="specialista"){const id=Object.keys(S.accessi||{}).find(k=>mailN(S.accessi[k].email)===email&&S.accessi[k].stato==="approvato");if(id)S.proId=id}
+    save()},
+  puoScrivere(r){const p=this.parti();if(r.kind==="payAcc"&&r.id==="fpm"&&!p.includes(A_))return false;if(r.kind==="payAcc"&&r.id==="clinia"&&!p.includes(A_)&&!p.includes(T_))return false;
+    return r.kind==="notifs"||r.vis.some(v=>p.includes(v))},
+  righe(){const out=[];for(const[k,t,vis,w,nome]of SYNC_DEF){const kind=nome||k,v=S[k];if(v==null||!this.scrive(w))continue;
+      if(t==="arr")for(const x of v){if(!x||typeof x!=="object")continue;if(!x.id)x.id=uid();out.push({kind,id:String(x.id),dati:x,vis:vis(x)})}
+      else if(t==="map")for(const[id,x]of Object.entries(v)){if(x==null)continue;out.push({kind,id,dati:{val:x},vis:vis(x,id)})}
+      else out.push({kind,id:"main",dati:v,vis:vis(v)})}
+    for(const[ck,t]of Object.entries(S.chat||{})){if(!this.parti().includes(t.a)&&!this.parti().includes(t.b))continue;const vis=visChat(t);
+      out.push({kind:"chat",id:ck,dati:{a:t.a,b:t.b,nomi:t.nomi||{}},vis});
+      for(const m of t.msgs||[])out.push({kind:"msg",id:`${ck}|${m.at}|${m.from}`,dati:{k:ck,...m},vis});
+      for(const[pt,ts]of Object.entries(t.letto||{}))if(this.parti().includes(pt))out.push({kind:"letto",id:`${ck}|${pt}`,dati:{k:ck,p:pt,ts},vis});
+      if(S.bloccati&&S.bloccati[ck])out.push({kind:"bloccati",id:ck,dati:{val:S.bloccati[ck]},vis})}
+    return out.filter(r=>this.puoScrivere(r))},
+  // invia solo ciò che è cambiato dall'ultima volta
+  async push(){if(!this.on||!S.auth||!S.auth.cloud)return;if(this.inCorso)return this.inCorso;
+    const pr=(async()=>{await null;try{const rows=this.righe(),nuovo={},up=[];
+      for(const r of rows){const j=JSON.stringify(r.dati)+"|"+r.vis.join(",");(nuovo[r.kind]=nuovo[r.kind]||{})[r.id]=j;if((this.last[r.kind]||{})[r.id]!==j)up.push(r)}
+      const via=[];for(const[kind,ids]of Object.entries(this.last)){if(NO_CANC.has(kind))continue;for(const id of Object.keys(ids))if(!(nuovo[kind]||{})[id])via.push([kind,id])}
+      const riga=r=>({kind:r.kind,id:r.id,dati:r.dati,vis:r.vis});let rifiutate=[];
+      for(let i=0;i<up.length;i+=200){const part=up.slice(i,i+200),{error}=await this.c.from("app_dati").upsert(part.map(riga));
+        if(error)for(const r of part){const x=await this.c.from("app_dati").upsert([riga(r)]);if(x.error)rifiutate.push(r.kind+": "+x.error.message)}}  // il server rifiuta solo le righe non permesse
+      if(rifiutate.length){console.warn("Rifiutate dal server",rifiutate);if(Date.now()-this.errAt>30000){this.errAt=Date.now();toast("Modifica non permessa: "+rifiutate[0].split(": ").slice(1).join(": "))}setTimeout(()=>this.pull(true),300)}
+      const perKind={};for(const[k,id]of via)(perKind[k]=perKind[k]||[]).push(id);
+      for(const[k,ids]of Object.entries(perKind)){const{error}=await this.c.from("app_dati").delete().eq("kind",k).in("id",ids);if(error)console.warn(error)}
+      for(const[k,m]of Object.entries(nuovo))this.last[k]=m;for(const[k]of via)if(this.last[k]&&!nuovo[k])delete this.last[k]}
+      catch(e){if(Date.now()-this.errAt>60000){this.errAt=Date.now();toast("Non salvato sul server: "+(e.message||"riprovo appena possibile"))}console.warn(e)}
+      })();this.inCorso=pr;pr.finally(()=>{if(this.inCorso===pr)this.inCorso=null});return pr},
+  pushPresto(){clearTimeout(this.timer);this.timer=setTimeout(()=>this.push(),400)},
+  pullPresto(){clearTimeout(this.ptimer);this.ptimer=setTimeout(()=>this.pull(),700)},
+  // legge dal server tutto ciò che l'utente può vedere e ricostruisce i dati dell'app
+  async pull(prima){if(!this.on||!S.auth||!S.auth.cloud)return;if(!prima)await this.push();
+    const rows=[];for(let i=0;;i+=1000){const{data,error}=await this.c.from("app_dati").select("kind,id,dati,vis").range(i,i+999);if(error){console.warn(error);return}rows.push(...data);if(data.length<1000)break}
+    const by={};for(const r of rows)(by[r.kind]=by[r.kind]||[]).push(r);const last={};
+    for(const[k,t,vis,w,nome]of SYNC_DEF){const kind=nome||k,l=by[kind]||[];
+      if(t==="arr"){S[k]=l.map(r=>r.dati);const dt=x=>x.at||x.regAt||x.confAt||0;S[k].sort((a,b)=>k==="notifs"||k==="log"?dt(b)-dt(a):dt(a)-dt(b))}
+      else if(t==="map"){S[k]={};for(const r of l)S[k][r.id]=r.dati.val}
+      else if(l.length)S[k]=k==="fpm"?{...FRESH().fpm,...l[0].dati}:l[0].dati;else if(prima)S[k]=k==="fpm"?FRESH().fpm:null; // al primo collegamento valgono i dati del server, non quelli di prova del telefono
+      last[kind]={};for(const r of l)last[kind][r.id]=JSON.stringify(r.dati)+"|"+(r.vis||[]).join(",")}
+    const chat={};for(const r of by.chat||[])chat[r.id]={a:r.dati.a,b:r.dati.b,nomi:r.dati.nomi||{},msgs:[],letto:{},ultimo:0};
+    for(const r of by.msg||[]){const t=chat[r.dati.k];if(!t)continue;const m={...r.dati};delete m.k;t.msgs.push(m);t.ultimo=Math.max(t.ultimo,m.at||0)}
+    for(const r of by.letto||[]){const t=chat[r.dati.k];if(t)t.letto[r.dati.p]=r.dati.ts}
+    for(const t of Object.values(chat))t.msgs.sort((a,b)=>a.at-b.at);S.chat=chat;S.bloccati={};for(const r of by.bloccati||[])S.bloccati[r.id]=r.dati.val;
+    for(const kind of ["chat","msg","letto","bloccati"]){last[kind]={};for(const r of by[kind]||[])last[kind][r.id]=JSON.stringify(r.dati)+"|"+(r.vis||[]).join(",")}
+    this.last=last;
+    // dottori aggiunti da Clinia e foto/profili pubblici
+    for(const d of S.customDocs)if(!DOCTORS.some(x=>x.id===d.id))DOCTORS.push(d);
+    try{applyOverrides()}catch(e){}v2Fatto=null;v2Init();v52Init();
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}};
+// ogni salvataggio sul telefono va anche sul server
+const _save=save;save=function(){_save();if(CLOUD.on)CLOUD.pushPresto()};
+
+/* ---------- Accesso vero con e-mail e password ---------- */
+const _loginLocale=FORMS.login;FORMS.login=async f=>{if(!CLOUD.on)return _loginLocale(f);
+  const e=mailN(f.email.value),p=f.pw.value,err=$("#lg-err"),reg=UI.loginMode==="register"&&!RES();err.textContent="";
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return err.textContent="Scrivi un’e-mail valida.";if(p.length<(reg?8:1))return err.textContent=reg?"La password deve avere almeno 8 caratteri.":"Scrivi la password.";
+  if(S.tentativi&&S.tentativi.blocco>Date.now())return err.textContent="Troppi tentativi: riprova tra qualche minuto.";
+  err.textContent="Un attimo…";
+  const r=reg?await CLOUD.c.auth.signUp({email:e,password:p,options:{data:{ruolo:UI.authRole==="professionista"||UI.authRole==="societa"?"specialista":"paziente"}}})
+    :await CLOUD.c.auth.signInWithPassword({email:e,password:p});
+  if(r.error){S.tentativi=S.tentativi||{n:0};if(++S.tentativi.n>=5){S.tentativi.blocco=Date.now()+5*60000;S.tentativi.n=0}save();
+    return err.textContent=/invalid login/i.test(r.error.message)?"E-mail o password errate.":/already registered/i.test(r.error.message)?"Questa e-mail è già registrata: usa Login.":/not confirmed/i.test(r.error.message)?"Conferma prima l’e-mail: ti abbiamo scritto.":r.error.message}
+  if(!r.data.session)return err.textContent=`Ti abbiamo mandato un’e-mail a ${e}: aprila per confermare, poi torna qui e tocca Login.`;
+  await CLOUD.sessione(r.data.user);
+  if(UI.authRole==="fpm"&&!S.auth.fpm){await CLOUD.c.auth.signOut();S.auth=null;return err.textContent="Questo account non ha accesso all’area FPM."}
+  if(UI.authRole==="titolare"&&!S.auth.owner){await CLOUD.c.auth.signOut();S.auth=null;return err.textContent="Questo accesso è riservato alla direzione di Clinia."}
+  if(S.tentativi)S.tentativi.n=0;err.textContent="";save();afterAuthFlow()};
+const _logout=ACT.logout;ACT.logout=async()=>{if(CLOUD.on)try{await CLOUD.c.auth.signOut()}catch(e){}CLOUD.last={};_logout()};
+// cambio password e e-mail di FPM e Clinia: con il database si fa sul server
+const _credMie=FORMS.credMie;FORMS.credMie=async f=>{if(!CLOUD.on)return _credMie(f);const err=$("#cr-err");err.textContent="";const pw=f.pw?f.pw.value:"",em=f.email?mailN(f.email.value):"";
+  const upd={};if(pw){if(pw.length<10)return err.textContent="Almeno 10 caratteri.";upd.password=pw}if(em&&em!==S.auth.email)upd.email=em;if(!Object.keys(upd).length)return err.textContent="Niente da cambiare.";
+  const{error}=await CLOUD.c.auth.updateUser(upd);if(error)return err.textContent=error.message;logA("Credenziali cambiate","");toast(upd.email?"Controlla la nuova e-mail per confermarla":"Password cambiata");render()};
+// avviso quando il database non risponde
+const _tabHTML52c=tabHTML;tabHTML=function(){const h=_tabHTML52c();return CLOUD_ATTIVO&&!CLOUD.on&&logged()?h.replace(/^<div class="pad stack"([^>]*)>/,m=>m+`<div class="card row small" style="gap:8px;border-color:var(--warn);background:var(--warn-soft)">${ic("lock","sm")}<span>Non collegato al server: le modifiche restano sul telefono e partono appena torna la rete.</span></div>`):h};
+addEventListener("online",()=>{if(CLOUD.on)CLOUD.pull()});
+CLOUD.init();
 
 /* ---------- App installabile (PWA) ---------- */
 const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;

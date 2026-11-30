@@ -208,3 +208,19 @@ Tutto quello che segue funziona nell'app (modalità prova sul dispositivo) ed è
 - Backup completo del database online (37 tabelle) prima di qualsiasi modifica.
 - Preventivo `piano-economico.html` riscritto sul modello attuale (1,50 €/ora + fisso annuale, niente abbonamenti, niente Arca).
 - Anteprima dell'app aggiornata (versione 48).
+
+---
+
+## Modulo 52 (30/11/2026): banca, pagamenti a FPM, Excel, attivazione controllata
+
+| Punto | Stato | Dove |
+|---|---|---|
+| 52.1 Analisi e riuso | Riusati: controllo IBAN (mod-97), registro compensi, doppia conferma, notifiche, PDF, assistenza | — |
+| 52.2 Pagamento Clinia → FPM | **Operativo**: bonifico istantaneo dall'app della banca con dati pronti da copiare + **conferma manuale di FPM** (sblocco previsto dal 52.2) | Clinia → Banca e FPM; Strumenti FPM → Clinia: pagamenti |
+| 52.3 Intesa Sanpaolo | Verificato: SmartHub offre le **API SCT Inst** (bonifico istantaneo) e la verifica di raggiungibilità, per aziende clienti con adesione al servizio. Costi non pubblicati: vanno chiesti alla banca. **Nessun servizio attivato.** | — |
+| 52.4 Sezione bancaria | Intestatario, ragione sociale, IBAN, banca riconosciuta dal codice ABI, stato istantanei, stato API, stato servizio, con **pallini verde/giallo/rosso/grigio** | Clinia → Banca e FPM |
+| 52.5 Pulsanti | Tutti gli 11 pulsanti presenti | Clinia → Banca e FPM |
+| 52.6 Blocco iniziale | Area Clinia bloccata finché: IBAN valido, Excel caricato, pagamento iniziale confermato da FPM. Restano aperti Banca, Excel, riepilogo, pagamento, Messaggi, Assistenza. **Sblocco straordinario** da FPM con motivo | Clinia; Strumenti FPM |
+| Excel medici | Importazione dell'.xlsx (anche da Numbers) con anteprima e doppia conferma: pacchetti, stanza fissa, strumento, note, medico a percentuale | Clinia → Banca e FPM |
+
+**File di Marco del 30/11:** 10 medici riconosciuti, 9 pacchetti per **363 ore** (compenso FPM 544,50 € netti), Prof. Pierangeli a percentuale (nessuna ora); Simeone e Lassandro con Studio 1 fisso ed ecografo.

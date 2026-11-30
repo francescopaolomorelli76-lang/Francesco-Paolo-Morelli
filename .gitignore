@@ -49,3 +49,6 @@ app.*.map.json
 
 # Modello vocale scaricato durante la compilazione (vedi scripts/fetch_models.sh)
 assets/models/*.bin
+
+# IPA scaricate in locale (il file sta nella Release clinia-iphone)
+clinia-app/scarica/

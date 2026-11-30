@@ -8,6 +8,9 @@
 - `migrazione-024-privacy-chat-registro.sql`: **da applicare solo dopo l'ok di FPM**. FPM non legge le chat con i pazienti, tariffa salvata in ogni pacchetto, registro compensi non modificabile. Provata sul database di test locale.
 - `migrazione-025-pagamenti-fpm-attivazione.sql`: **da applicare solo dopo l'ok di FPM** (dopo la 024). Modulo 52: pacchetti in attesa del pagamento, pagamenti a FPM, conferma solo FPM (una volta sola), attivazione di Clinia e blocco delle prenotazioni lato database. Provata sul database di test.
 - `migrazione-026-dati-app-condivisi.sql`: **da applicare con l'ok di FPM**. Collega l'app al database: tabella `app_dati` con regole su chi vede e chi scrive ogni dato (FPM, Clinia, dottori, pazienti), protezioni lato server su pacchetti, pagamenti, registro compensi e attivazione. Provata sul database di test con quattro tipi di utente. Rende facoltativa la 025.
+- `migrazione-027-ruoli-riservati.sql`: FPM e direzione Clinia si registrano dall'app; il ruolo si assegna da solo in base all'e-mail (tabella `ruoli_riservati`), dopo la conferma della casella di posta.
+
+**Applicate online il 01/12/2026 (con ok di FPM, backup prima): 024, 026, 027.** La 025 non serve.
 - Conferma dell'e-mail alla registrazione: attiva (impostazione predefinita di Supabase)
 - Da fare quando l'app avrà un indirizzo web: Authentication › URL Configuration › Site URL e Redirect URLs
 

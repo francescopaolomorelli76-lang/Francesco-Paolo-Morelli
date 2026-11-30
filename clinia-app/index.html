@@ -970,10 +970,10 @@ function loginScreen(){const reg=UI.loginMode==="register"&&!RES();return `<div 
    ${reg?"":`<button type="button" class="link" data-act="forgot" style="text-decoration:underline">Hai dimenticato la password?</button>`}
    <hr style="border:0;border-top:1px solid var(--line);margin:4px 0;width:100%">
    ${RES()?"":`<p class="muted" style="text-align:center">`}${RES()?"":reg?`Hai già un account? <button type="button" class="link" data-act="goLogin" data-v="login">Accedi</button>`:`Non hai ancora un account? <button type="button" class="link" data-act="goLogin" data-v="register">Registrati!</button>`}${RES()?"":"</p>"}
+   ${RES()&&typeof CLOUD!=="undefined"&&CLOUD.on?`<p class="muted" style="text-align:center">${UI.loginMode==="register"?`Hai già l’accesso? <button type="button" class="link" data-act="goLogin" data-v="login">Accedi</button>`:`Prima volta? <button type="button" class="link" data-act="goLogin" data-v="register">Crea l’accesso riservato</button>`}</p>`:""}
    <details class="help"><summary>Hai bisogno di aiuto? ${ic("down","sm")}</summary>
-    <div class="q"><b>Non ricevo il codice di verifica</b><p class="muted small">Controlla WhatsApp o gli SMS. Dopo 30 secondi puoi richiederlo di nuovo o cambiare canale.</p></div>
+    <div class="q"><b>Non ricevo l’e-mail di conferma</b><p class="muted small">Controlla anche la posta indesiderata. Dopo la conferma torna nell’app e tocca Login.</p></div>
     <div class="q"><b>Ho dimenticato la password</b><p class="muted small">Tocca “Hai dimenticato la password?” e ti mandiamo un link per crearne una nuova.</p></div>
-    <div class="q"><b>Ho usato Google o Apple</b><p class="muted small">Accedi sempre con lo stesso pulsante: non serve una password Clinia.</p></div>
     <div class="q"><b>Parla con la reception</b><p class="muted small"><span class="num" style="user-select:all">${esc(CLINIC.phone)}</span> · <span style="user-select:all">${esc(CLINIC.email)}</span></p></div>
    </details>
   </form></div></div>`}
@@ -3926,7 +3926,7 @@ app.addEventListener("change",async e=>{const el=e.target,k=el.dataset.change;
    · Aggiornamenti in tempo reale; senza rete l'app continua con i dati del telefono e reinvia dopo.
    · Si accende con CLOUD_ATTIVO=true dopo l'ok di FPM (migrazione 026 applicata online).
    ===================================================================== */
-const CLOUD_ATTIVO=window.CLINIA_CLOUD!==undefined?!!window.CLINIA_CLOUD:false;
+const CLOUD_ATTIVO=window.CLINIA_CLOUD!==undefined?!!window.CLINIA_CLOUD:true; // acceso il 01/12/2026 dopo l’ok di FPM
 const mailN=x=>String(x||"").trim().toLowerCase();
 const A_="admin",T_="titolare",SPEC=id=>"spec:"+id,USR=e=>"user:"+mailN(e);
 const visChat=t=>{const v=[t.a,t.b];if(!chatPaziente(t))v.push(A_);return [...new Set(v)]};
@@ -3951,7 +3951,7 @@ const CLOUD={on:false,c:null,last:{},timer:null,inCorso:null,errAt:0,
   parti(){const a=S.auth;if(!a)return[];const p=[USR(a.email)];if(a.fpm)p.push(A_);if(a.owner)p.push(T_);if(S.proId&&!a.owner)p.push(SPEC(S.proId));return p},
   scrive(w){return w.includes("*")||w.some(x=>this.parti().includes(x))},
   async init(){if(!CLOUD_ATTIVO)return;try{
-      if(!window.supabase)await new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)});
+      if(!window.supabase)await new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)});
       this.c=window.supabase.createClient(SUPABASE.url,SUPABASE.anonKey);this.on=true;
       const{data}=await this.c.auth.getSession();if(data&&data.session)await this.sessione(data.session.user);
       this.c.channel("clinia-dati").on("postgres_changes",{event:"*",schema:"public",table:"app_dati"},()=>this.pullPresto()).subscribe();render()}
@@ -4017,11 +4017,11 @@ const _save=save;save=function(){_save();if(CLOUD.on)CLOUD.pushPresto()};
 
 /* ---------- Accesso vero con e-mail e password ---------- */
 const _loginLocale=FORMS.login;FORMS.login=async f=>{if(!CLOUD.on)return _loginLocale(f);
-  const e=mailN(f.email.value),p=f.pw.value,err=$("#lg-err"),reg=UI.loginMode==="register"&&!RES();err.textContent="";
+  const e=mailN(f.email.value),p=f.pw.value,err=$("#lg-err"),reg=UI.loginMode==="register"; // anche FPM e Clinia creano qui il loro accesso: il ruolo lo assegna il servererr.textContent="";
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return err.textContent="Scrivi un’e-mail valida.";if(p.length<(reg?8:1))return err.textContent=reg?"La password deve avere almeno 8 caratteri.":"Scrivi la password.";
   if(S.tentativi&&S.tentativi.blocco>Date.now())return err.textContent="Troppi tentativi: riprova tra qualche minuto.";
   err.textContent="Un attimo…";
-  const r=reg?await CLOUD.c.auth.signUp({email:e,password:p,options:{data:{ruolo:UI.authRole==="professionista"||UI.authRole==="societa"?"specialista":"paziente"}}})
+  const r=reg?await CLOUD.c.auth.signUp({email:e,password:p,options:{emailRedirectTo:"https://www.fpmwebdesigntech.it/",data:{ruolo:UI.authRole==="professionista"||UI.authRole==="societa"?"specialista":"paziente"}}})
     :await CLOUD.c.auth.signInWithPassword({email:e,password:p});
   if(r.error){S.tentativi=S.tentativi||{n:0};if(++S.tentativi.n>=5){S.tentativi.blocco=Date.now()+5*60000;S.tentativi.n=0}save();
     return err.textContent=/invalid login/i.test(r.error.message)?"E-mail o password errate.":/already registered/i.test(r.error.message)?"Questa e-mail è già registrata: usa Login.":/not confirmed/i.test(r.error.message)?"Conferma prima l’e-mail: ti abbiamo scritto.":r.error.message}

@@ -1,4 +1,5 @@
 # Compila Clinia App per iPhone su un Mac di GitHub, SENZA firma (come Manga Vox).
+# L'IPA si scarica sempre dallo stesso link: Releases › clinia-iphone › Clinia.ipa
 # Il file .ipa si installa con Sideloadly e un Apple ID gratuito: guida in clinia-app/docs/PROVA_IPHONE.md.
 # © 2026 FPM WebDesignTech – Francesco Paolo Morelli. Tutti i diritti riservati.
 name: Clinia iPhone (IPA non firmata)
@@ -8,6 +9,9 @@ on:
     branches: [claude/sharp-shannon-4hxlnd]
     paths: ['clinia-app/**', '.github/workflows/clinia-ios.yml', '!clinia-app/**/*.md', '!clinia-app/supabase/**']
   workflow_dispatch:
+
+permissions:
+  contents: write   # serve per pubblicare l'IPA nella Release "clinia-iphone"
 
 concurrency:
   group: clinia-ios
@@ -56,3 +60,18 @@ jobs:
           name: Clinia-iPhone-ipa
           path: clinia-app/native/Clinia.ipa
           retention-days: 30
+
+      - name: Pubblica l'IPA nella Release fissa (link di download sempre uguale)
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=clinia-iphone
+          NOTE="Clinia App per iPhone, versione 1.0.${GITHUB_RUN_NUMBER} del $(date -u +%d/%m/%Y) (commit ${GITHUB_SHA::7}). IPA non firmata: si installa con Sideloadly e un Apple ID. Guida: clinia-app/docs/PROVA_IPHONE.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Clinia iPhone 1.0.${GITHUB_RUN_NUMBER}" --notes "$NOTE" --prerelease
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Clinia iPhone 1.0.${GITHUB_RUN_NUMBER}" --notes "$NOTE" --prerelease
+          fi
+          gh release upload "$TAG" clinia-app/native/Clinia.ipa --clobber
+          echo "Scarica: https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/Clinia.ipa"

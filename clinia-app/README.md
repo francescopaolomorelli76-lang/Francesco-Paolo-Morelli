@@ -23,7 +23,7 @@ File unico: `index.html` (HTML + CSS + JavaScript, nessuna dipendenza).
 
 ## Titolare (Dott. Marco Morelli)
 - Profilo gratuito; sezione **Clinia**: rendiconto (entrate, uscite, saldo), compensi da girare agli specialisti, stanze (nomi, tariffe, foto, vista 3D), spese con ricevuta
-- Accesso riservato: login con e-mail `titolare@cliniamatera.it` e password consegnata a parte (nel codice c'è solo l'impronta SHA-256)
+- Accesso riservato: login con e-mail `cliniasrl@gmail.com` e password consegnata a parte (nel codice c'è solo l'impronta SHA-256)
 - Studi prenotati senza pagamento; incassa affitti degli studi e visite dei suoi pazienti
 - Scheda **Clinia**: incassi degli studi, rimborsi da fare, occupazione dei 6 studi
 

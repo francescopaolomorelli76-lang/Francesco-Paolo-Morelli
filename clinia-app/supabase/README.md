@@ -9,6 +9,7 @@
 - `migrazione-025-pagamenti-fpm-attivazione.sql`: **da applicare solo dopo l'ok di FPM** (dopo la 024). Modulo 52: pacchetti in attesa del pagamento, pagamenti a FPM, conferma solo FPM (una volta sola), attivazione di Clinia e blocco delle prenotazioni lato database. Provata sul database di test.
 - `migrazione-026-dati-app-condivisi.sql`: **da applicare con l'ok di FPM**. Collega l'app al database: tabella `app_dati` con regole su chi vede e chi scrive ogni dato (FPM, Clinia, dottori, pazienti), protezioni lato server su pacchetti, pagamenti, registro compensi e attivazione. Provata sul database di test con quattro tipi di utente. Rende facoltativa la 025.
 - `migrazione-027-ruoli-riservati.sql`: FPM e direzione Clinia si registrano dall'app; il ruolo si assegna da solo in base all'e-mail (tabella `ruoli_riservati`), dopo la conferma della casella di posta.
+- `migrazione-028-email-marco.sql`: e-mail reale della direzione: cliniasrl@gmail.com (applicata il 01/12/2026).
 
 **Applicate online il 01/12/2026 (con ok di FPM, backup prima): 024, 026, 027.** La 025 non serve.
 - Conferma dell'e-mail alla registrazione: attiva (impostazione predefinita di Supabase)
@@ -23,8 +24,8 @@
 1. Crea un progetto su supabase.com (regione **UE – Francoforte**).
 2. SQL Editor › incolla `schema.sql` › Run. Poi `seed.sql` › Run. Si possono rieseguire.
 3. Assegna il ruolo di titolare al Dott. Marco Morelli dopo la sua registrazione:
-   `update profiles set ruolo='titolare' where email='titolare@cliniamatera.it';`
-   `update specialists set user_id=(select id from auth.users where email='titolare@cliniamatera.it') where id='marco-morelli';`
+   `update profiles set ruolo='titolare' where email='cliniasrl@gmail.com';`
+   `update specialists set user_id=(select id from auth.users where email='cliniasrl@gmail.com') where id='marco-morelli';`
 
 Cosa garantisce lo schema (provato su PostgreSQL 16, 18 casi):
 - mai due prenotazioni nello stesso studio o dello stesso specialista nello stesso orario;

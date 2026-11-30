@@ -30,6 +30,7 @@ Ogni nuova versione arriva in TestFlight da sola dopo una nuova compilazione su 
 
 ## Strada gratuita: Sideloadly (serve un computer)
 
+0. **Link diretto (consigliato)**: dopo ogni compilazione riuscita l'IPA è qui, senza accedere a GitHub: https://github.com/francescopaolomorelli76-lang/Francesco-Paolo-Morelli/releases/download/ipa-latest/Mozart.ipa (pagina con istruzioni: https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/scarica/).
 1. Su GitHub → *Actions* → **Mozart iOS (IPA non firmata)** → ultima esecuzione → *Artifacts* → scarica `Mozart-iPad-iPhone-ipa` (contiene `Mozart.ipa`).
 2. Su un Mac o PC installa **Sideloadly** (https://sideloadly.io), collega l'iPad con il cavo, trascina `Mozart.ipa`, accedi con il tuo Apple ID e premi *Start*.
 3. Sull'iPad: *Impostazioni → Generali → VPN e gestione dispositivo* → autorizza il tuo Apple ID.

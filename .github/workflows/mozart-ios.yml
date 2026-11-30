@@ -10,6 +10,9 @@ on:
     paths: ['leggio/**', 'mozart-ios/**', '.github/workflows/mozart-ios.yml']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: mozart-ios
   cancel-in-progress: true
@@ -51,3 +54,15 @@ jobs:
           name: Mozart-iPad-iPhone-ipa
           path: mozart-ios/Mozart.ipa
           retention-days: 30
+
+      # Link fisso, scaricabile da browser/iPad senza accedere a GitHub:
+      # https://github.com/francescopaolomorelli76-lang/Francesco-Paolo-Morelli/releases/download/ipa-latest/Mozart.ipa
+      - name: Pubblica Mozart.ipa (link di download)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd mozart-ios
+          gh release delete ipa-latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create ipa-latest Mozart.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Mozart IPA (ultima versione)" \
+            --notes "IPA non firmata dell'ultimo commit (${GITHUB_SHA::7}). Si installa con Sideloadly o AltStore. Guida: mozart-ios/INSTALLA.md"

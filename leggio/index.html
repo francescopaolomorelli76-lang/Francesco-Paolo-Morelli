@@ -816,6 +816,10 @@ body:not(.immersive) #fsTimer{display:none}
         <button class="toolRow" data-act="record"><svg class="i" data-i="mic"></svg>Registra</button>
         <button class="toolRow" data-act="first"><svg class="i" data-i="restart"></svg>Dai l'inizio</button>
         <button class="toolRow" data-act="pedals"><svg class="i" data-i="pedal"></svg>Pedaliera Bluetooth</button>
+        <button class="toolRow" data-act="showmode"><svg class="i" data-i="lock"></svg>Modalità spettacolo<small>blocca Annota · schermo acceso</small></button>
+        <button class="toolRow" data-act="versions"><svg class="i" data-i="clock"></svg>Versioni precedenti<small>ripristina le annotazioni</small></button>
+        <button class="toolRow" data-act="manual"><svg class="i" data-i="book"></svg>Manuale e tutorial<small>cerca una funzione</small></button>
+        <button class="toolRow" data-act="shareapp"><svg class="i" data-i="share"></svg>Condividi Mozart con un amico</button>
         <button class="toolRow" data-act="dashboard"><svg class="i" data-i="gauge"></svg>Cruscotto</button>
         <button class="toolRow" data-act="backup"><svg class="i" data-i="backup"></svg>Backup</button>
         <button class="toolRow" data-act="fullscreen"><svg class="i" data-i="expand"></svg>Tutto schermo</button>
@@ -1028,6 +1032,7 @@ const ICONS = {
   eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   eyeOff:'<path d="M3 3l18 18M10.6 5.1A9.9 9.9 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A16.6 16.6 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   up:'<path d="M12 19V5M5 12l7-7 7 7"/>', down:'<path d="M12 5v14M5 12l7 7 7-7"/>',
   merge:'<path d="M6 3v6a6 6 0 0 0 6 6h0a6 6 0 0 1 6 6M18 3v6a6 6 0 0 1-6 6"/>',
@@ -7244,6 +7249,156 @@ Object.assign(PopSong,{
     row.insertAdjacentHTML('afterend',`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button class="goldBtn" id="ppAuto">${iconSvg('wand')}Cerca e importa nel Songbook</button></div><div class="hint" style="font-size:12.5px">Scrivi titolo e artista: Mozart cerca su Accordi e Spartiti, sceglie il brano giusto, lo importa e lo aggiunge al tuo Songbook. Se vuoi scegliere tu, usa “Cerca”.</div><div id="ppBook"></div>`);
     $('#ppAuto',m).onclick=()=>this.auto($('#ppQ',m).value,m);
     this.drawBook(m); }; })();
+
+// ============ Moduli professionali: pedaliera (23), tutorial e manuale (19), condividi (20), versioni (18), spettacolo (28) ============
+const APP_URL='https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/';
+const _typing=e=>e.target&&e.target.matches&&(e.target.matches('input,textarea,select')||e.target.isContentEditable);
+
+// ---------- 23 · Pedaliera e tastiere Bluetooth: comandi personalizzabili, prova, niente cambi doppi ----------
+const Pedal={
+  DEF:{next:['ArrowRight','PageDown',' ','ArrowDown'],prev:['ArrowLeft','PageUp','ArrowUp']},
+  last:0, learn:null, testing:false,
+  map(){ const m=(ST.settings.pedal=ST.settings.pedal||{}); return {next:m.next||this.DEF.next,prev:m.prev||this.DEF.prev}; },
+  name(k){ return ({' ':'Spazio',ArrowRight:'→',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',PageDown:'Pag giù',PageUp:'Pag su',Enter:'Invio'})[k]||k; },
+  action(k){ const m=this.map(); return m.next.includes(k)?'next':m.prev.includes(k)?'prev':null; },
+  init(){
+    addEventListener('keydown',e=>{
+      if(e.metaKey||e.ctrlKey||e.altKey) return;
+      if(this.learn){ e.preventDefault(); e.stopImmediatePropagation(); this.learn(e.key); return; }
+      if(_typing(e)) return;
+      const a=this.action(e.key); if(!a) return;
+      if(this.testing){ e.preventDefault(); e.stopImmediatePropagation(); const el=$('#pdTest'); if(el) el.innerHTML=`Tasto <kbd>${esc(this.name(e.key))}</kbd> → <b>${a==='next'?'pagina successiva':'pagina precedente'}</b>`; return; }
+      if(Zoom.z>1.02&&e.key.startsWith('Arrow')) return;        // con la pagina ingrandita le frecce spostano
+      if(!ST.cur||$('.modal')) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      const now=Date.now(); if(e.repeat||now-this.last<260) return;   // un pedale che rimbalza non gira due pagine
+      this.last=now; a==='next'?nextPage():prevPage();
+    },true);
+  },
+  open(){
+    const draw=()=>{ const mp=this.map(); const keys=(a)=>mp[a].map(k=>`<kbd>${esc(this.name(k))}</kbd>`).join(' ');
+      $('#pdBox').innerHTML=`
+      <div class="hint">Collega la pedaliera dalle Impostazioni di sistema → Bluetooth. Le pedaliere per musicisti si comportano come una tastiera: premono un tasto per pagina. Una normale tastiera Bluetooth funziona allo stesso modo.</div>
+      <div class="toolRow" style="width:100%"><span style="flex:1"><b>Pagina successiva</b><br>${keys('next')}</span><button class="ghostBtn" data-set="next">Assegna</button></div>
+      <div class="toolRow" style="width:100%"><span style="flex:1"><b>Pagina precedente</b><br>${keys('prev')}</span><button class="ghostBtn" data-set="prev">Assegna</button></div>
+      <div id="pdTest" class="hint" style="margin-top:8px;font-size:14px">Premi un tasto o un pedale per provarlo: qui vedi cosa fa (la pagina non gira).</div>
+      <div class="hint" style="font-size:12.5px">“Assegna”: premi il tasto o il pedale da usare; ogni assegnazione sostituisce le precedenti di quel comando. Mozart ignora i ripetuti rapidi (pedale che rimbalza). Funziona senza Internet.</div>`;
+      $('#pdBox').onclick=ev=>{ const b=ev.target.closest('[data-set]'); if(!b) return; const a=b.dataset.set; b.textContent='Premi il tasto…'; this.testing=false;
+        this.learn=k=>{ this.learn=null; const o=a==='next'?'prev':'next'; const mm=this.map(); if(['Escape','Tab'].includes(k)){ draw(); this.testing=true; return; } mm[o]=mm[o].filter(x=>x!==k); mm[a]=[k]; ST.settings.pedal=mm; saveSettings(); toast('Assegnato: '+this.name(k),1800); draw(); this.testing=true; }; };
+    };
+    const m=modal('Pedaliera e tastiere Bluetooth',`<div id="pdBox"></div>`,`<button class="ghostBtn" id="pdRst">Ripristina</button><button class="goldBtn" data-ok>${iconSvg('check')}Fatto</button>`,{onClose:()=>{this.testing=false;this.learn=null;}});
+    this.testing=true; draw();
+    $('#pdRst',m).onclick=()=>{ delete ST.settings.pedal; saveSettings(); draw(); };
+    m.querySelector('[data-ok]').onclick=()=>{ this.testing=false; this.learn=null; closeLayers(); };
+  },
+};
+Pedal.init();
+ACTIONS.pedals=()=>{ closeSides(); Pedal.open(); };
+
+// ---------- 19 · Tutorial iniziale e manuale con ricerca ----------
+const HELP=[
+  {c:'Spartiti',t:'Importare un PDF',x:'Apri la libreria (nota musicale in alto a sinistra) e tocca “Importa”: da File, AirDrop, cloud o dal Web. Con “Foto → pagina” scansioni uno spartito di carta.',a:'import'},
+  {c:'Lettura',t:'Girare pagina',x:'Tocca il lato destro o sinistro, scorri lateralmente o usa una pedaliera Bluetooth. L\'effetto pagina che gira si disattiva da Impostazioni.',a:'settings'},
+  {c:'Lettura',t:'Zoom',x:'Pizzica con due dita (solo zoom), poi trascina con due dita per spostare. Con la pagina ingrandita le frecce della tastiera spostano la pagina; + e − cambiano lo zoom.'},
+  {c:'Lettura',t:'Barre e bordi',x:'Un tocco breve mostra o nasconde le barre. Tieni premuto sul bordo alto (barra), basso (pagine), sinistro (libreria) o destro (attrezzi).'},
+  {c:'Annota',t:'Annotare',x:'Tieni premuto sulla pagina o tocca la matita. La barra di Annota scorre di lato: penna, evidenziatore, testo, lazzo, gomma, mano, figure musicali, accordi. Con Apple Pencil scrivi, con le dita zoomi.',a:'annotate'},
+  {c:'Annota',t:'Evidenziatori',x:'Un solo pulsante: il primo tocco attiva l\'ultimo evidenziatore, il secondo apre colori, opacità e spessore.'},
+  {c:'Annota',t:'Copia rigo, pronuncia e traduzione',x:'Seleziona un rigo di testo: puoi copiarlo sotto le note, traslitterarlo (it, fr, de, en, ru) e tradurlo. Si può seguire solo la pronuncia senza copiare.',a:'lyr'},
+  {c:'Annota',t:'Accordi e metronomo',x:'In Annota → Accordi scegli la tonalità: Mozart propone gli accordi diatonici e le estensioni, in notazione italiana o internazionale, e il segno metronomico (es. semiminima = 90).'},
+  {c:'Cantanti',t:'Vocalizzi, respiro e registrazioni',x:'“Per Cantanti” ha vocalizzi, esercizi di respirazione animati, accordatore e il pulsante REC.',a:'singers'},
+  {c:'Cantanti',t:'Pianoforte',x:'Il pianoforte a schermo suona sempre; con una tastiera MIDI collegata (app iPad) suona anche quella.',a:'piano'},
+  {c:'Libreria',t:'Setlist e Songbook',x:'Le setlist ordinano gli spartiti per prove e concerti. Con “Canto pop e Songbook” cerchi canzoni con accordi e le raccogli in un Songbook con indice.',a:'pop'},
+  {c:'Libreria',t:'Backup e versioni',x:'Tutto resta sul tuo dispositivo e si salva da solo. “Versioni precedenti” ripristina le annotazioni di un momento prima. Importa anche backup forScore.',a:'versions'},
+  {c:'Prove e concerti',t:'Modalità spettacolo',x:'Blocca Annota, tiene lo schermo acceso e passa a tutto schermo: la partitura non si modifica per sbaglio.',a:'showmode'},
+  {c:'Prove e concerti',t:'Pedaliera Bluetooth',x:'Assegna i tasti per pagina avanti e indietro e provali.',a:'pedals'},
+  {c:'Prove e concerti',t:'Timer pausa',x:'L\'orologio in alto è anche timer: conto alla rovescia con pausa e ripresa, visibile in tutto schermo.'},
+  {c:'FPM',t:'Scrivici e condividi',x:'Dal pulsante FPM scrivi a FPM webdesignertech o condividi Mozart con un amico.',a:'about'},
+];
+const Tutorial={
+  slides:[['Benvenuto in Mozart','Il leggio digitale per cantanti, cori e musicisti. Gli spartiti restano sul tuo dispositivo, anche senza Internet.'],
+    ['Importa i PDF','Dalla libreria: File, AirDrop, Web o scansione con la fotocamera.'],
+    ['Pagina e zoom','Tocca i lati o scorri per girare pagina. Pizzica per ingrandire; due dita per spostare.'],
+    ['Annota','Tieni premuto sulla pagina: penna, evidenziatori, testo, figure musicali e accordi. Apple Pencil scrive, le dita zoomano.'],
+    ['Testo, pronuncia, traduzione','Copia i righi sotto le note, traslittera e traduci. Funziona in italiano, francese, tedesco, inglese e russo.'],
+    ['Per Cantanti','Vocalizzi, respirazione, pianoforte, accordatore e registrazioni.'],
+    ['Al sicuro','Salvataggio automatico, versioni precedenti e backup. Trovi tutto in Attrezzi → Manuale.']],
+  open(i=0){ const [h,t]=this.slides[i], n=this.slides.length;
+    const m=modal(h,`<div style="font-size:18px;line-height:1.6;min-height:96px">${esc(t)}</div><div style="display:flex;gap:6px;justify-content:center;margin-top:10px">${this.slides.map((_,k)=>`<i style="width:8px;height:8px;border-radius:50%;background:${k===i?'var(--gold)':'var(--line)'}"></i>`).join('')}</div>`,
+      `<button class="ghostBtn" id="tuSkip">Salta tutorial</button>${i>0?'<button class="ghostBtn" id="tuBack">Indietro</button>':''}<button class="goldBtn" id="tuNext">${i<n-1?'Avanti':'Inizia'}</button>`,{sticky:true});
+    const end=()=>{ ST.settings.tutorialDone=true; saveSettings(); closeLayers(); };
+    $('#tuSkip',m).onclick=end; $('#tuNext',m).onclick=()=>i<n-1?this.open(i+1):end(); const b=$('#tuBack',m); if(b) b.onclick=()=>this.open(i-1); },
+  auto(){ if(ST.settings.tutorialDone) return; let k=0; const iv=setInterval(()=>{ if(++k>60){ clearInterval(iv); return; } if(!document.getElementById('splash')&&!$('.modal')){ clearInterval(iv); if(!ST.settings.tutorialDone) this.open(0); } },700); },
+};
+const Manual={
+  open(q=''){
+    const m=modal('Manuale',`<div class="field"><input id="mnQ" type="search" placeholder="Cerca una funzione…" value="${esc(q)}" aria-label="Cerca"></div><div id="mnList"></div>`,`<button class="ghostBtn" id="mnTut">Rivedi il tutorial</button><button class="goldBtn" data-ok>Chiudi</button>`);
+    const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+    const draw=()=>{ const w=norm($('#mnQ',m).value).split(/\s+/).filter(Boolean); const L=HELP.filter(h=>w.every(x=>norm(h.c+' '+h.t+' '+h.x).includes(x)));
+      let cat=''; $('#mnList',m).innerHTML=L.map(h=>{ const hd=h.c!==cat?`<div class="eyebrow" style="margin-top:10px">${esc(h.c)}</div>`:''; cat=h.c; return hd+`<details class="toolRow" style="width:100%;display:block"><summary style="cursor:pointer;font-weight:700">${esc(h.t)}</summary><div class="hint" style="margin-top:6px">${esc(h.x)}</div>${h.a?`<button class="ghostBtn" data-go="${h.a}" style="margin-top:6px">Apri la funzione</button>`:''}</details>`; }).join('')||'<div class="hint">Nessun risultato.</div>'; };
+    draw(); $('#mnQ',m).oninput=draw;
+    $('#mnList',m).onclick=e=>{ const b=e.target.closest('[data-go]'); if(!b) return; const a=ACTIONS[b.dataset.go]; closeLayers(); if(a) a(b); };
+    $('#mnTut',m).onclick=()=>this.tut(); m.querySelector('[data-ok]').onclick=closeLayers; },
+  tut(){ closeLayers(); Tutorial.open(0); },
+};
+Object.assign(ACTIONS,{manual:()=>{closeSides();Manual.open();},tutorial:()=>{closeSides();Tutorial.open(0);}});
+
+// ---------- 20 · Condividi Mozart con un amico (foglio di condivisione di sistema, nessun sblocco) ----------
+const ShareApp={
+  text:'Ti consiglio Mozart, il leggio digitale per cantanti, cori e musicisti.',
+  async open(){
+    const d={title:'Mozart',text:this.text,url:APP_URL};
+    if(navigator.share){ try{ await navigator.share(d); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+    const u=encodeURIComponent(APP_URL), t=encodeURIComponent(this.text+' '+APP_URL);
+    const m=modal('Condividi Mozart',`<div class="hint">Scegli come inviare il collegamento a un amico. Mozart non legge la tua rubrica né sa se il messaggio parte: apre solo l'app che scegli.</div>
+      <div style="display:grid;gap:8px;margin-top:8px"><a class="toolRow gold" target="_blank" rel="noopener" href="https://wa.me/?text=${t}">WhatsApp</a><a class="toolRow gold" target="_blank" rel="noopener" href="https://t.me/share/url?url=${u}&text=${encodeURIComponent(this.text)}">Telegram</a><a class="toolRow gold" href="sms:?&body=${t}">SMS</a><a class="toolRow gold" href="mailto:?subject=${encodeURIComponent('Mozart')}&body=${t}">Email</a><button class="toolRow gold" id="saCp">Copia il collegamento</button></div>`);
+    $('#saCp',m).onclick=async()=>{ try{ await navigator.clipboard.writeText(APP_URL); toast('Collegamento copiato',2000); }catch(e){ toast(APP_URL,4000); } };
+  },
+};
+ACTIONS.shareapp=()=>{ closeSides(); ShareApp.open(); };
+
+// ---------- 18 · Versioni precedenti delle annotazioni ----------
+const Versions={
+  MAX:10, MIN:4*60e3, last:0,
+  async list(){ return ST.cur?((await DB.get('ver:'+ST.cur.id))||[]):[]; },
+  async snap(why,force){
+    if(!ST.cur||!ST.ann) return; const json=JSON.stringify(ST.ann); if(json.length<5||json==='{}'||json.length>4e6) return;
+    const L=await this.list(); if(L.length&&L[L.length-1].j===json) return;
+    if(!force&&Date.now()-this.last<this.MIN) return; this.last=Date.now();
+    L.push({t:Date.now(),w:why||'automatica',j:json}); while(L.length>this.MAX) L.shift(); await DB.set('ver:'+ST.cur.id,L);
+  },
+  async open(){
+    if(!ST.cur) return toast('Apri prima uno spartito'); const L=(await this.list()).slice().reverse();
+    const cnt=v=>{ try{ const a=JSON.parse(v.j); let n=0; for(const k in a) n+=a[k].length; return n; }catch(e){ return 0; } };
+    const m=modal('Versioni precedenti',`<div class="hint">Mozart conserva fino a ${this.MAX} copie delle annotazioni di questo spartito (ogni pochi minuti e prima di ogni ripristino). Il PDF originale non viene mai toccato.</div>
+      ${L.length?L.map((v,i)=>`<div class="toolRow" style="width:100%"><span style="flex:1"><b>${new Date(v.t).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</b><br><small style="color:var(--muted)">${cnt(v)} segni · ${esc(v.w)}</small></span><button class="ghostBtn" data-r="${i}">Ripristina</button></div>`).join(''):'<div class="hint">Ancora nessuna versione: se ne crea una dopo qualche minuto di annotazioni.</div>'}`,
+      `<button class="ghostBtn" id="vsNow">Salva ora una versione</button><button class="goldBtn" data-ok>Chiudi</button>`);
+    $('#vsNow',m).onclick=async()=>{ await this.snap('manuale',true); this.open(); toast('Versione salvata',1600); };
+    m.querySelector('[data-ok]').onclick=closeLayers;
+    m.onclick=async e=>{ const b=e.target.closest('[data-r]'); if(!b) return; const v=L[+b.dataset.r]; await this.snap('prima del ripristino',true);
+      try{ ST.ann=JSON.parse(v.j); if(ST.annotate) Anno.hist={}; DB.set('ann:'+ST.cur.id,ST.ann); Anno.redraw(); closeLayers(); toast('Annotazioni ripristinate',2200); }catch(err){ toast('Versione non leggibile',2600); } };
+  },
+};
+ACTIONS.versions=()=>{ closeSides(); Versions.open(); };
+setTimeout(()=>{ try{ const f=AutoSave.now; AutoSave.now=function(){ try{ Versions.snap('automatica'); }catch(e){} return f.apply(this,arguments); }; }catch(e){}
+  try{ const x=Anno.exit; Anno.exit=function(){ const r=x.apply(this,arguments); try{ Versions.snap('fine annotazioni',true); }catch(e){} return r; }; }catch(e){}
+},0);
+
+// ---------- 28 · Modalità spettacolo ----------
+const ShowMode={
+  on:false, lock:null,
+  async toggle(on){ this.on=on==null?!this.on:on; document.body.classList.toggle('showmode',this.on);
+    try{ if(this.on){ if(ST.annotate) Anno.exit(true); if(navigator.wakeLock) this.lock=await navigator.wakeLock.request('screen'); } else if(this.lock){ this.lock.release(); this.lock=null; } }catch(e){}
+    try{ if(window.MozartNative) MozartNative.keepAwake(this.on); }catch(e){}
+    try{ FS.immersive(this.on); }catch(e){}
+    toast(this.on?'Modalità spettacolo attiva: Annota bloccato, schermo acceso':'Modalità spettacolo disattivata',2600); },
+  open(){ const m=modal('Modalità spettacolo',`<div class="hint">Per prove, concerti e spettacoli: la partitura non si modifica per sbaglio.</div>
+    <ul class="hint" style="margin:6px 0 6px 18px"><li>Annota bloccato</li><li>Schermo sempre acceso (se il dispositivo lo consente)</li><li>Tutto schermo veloce, con timer pausa e pedaliera</li><li>Tutto funziona senza Internet</li></ul>
+    <div class="hint">Per uscire: tieni premuto un bordo e tocca “Esci dalla modalità spettacolo”, oppure riapri questa finestra.</div>`,`<button class="goldBtn" id="smGo">${this.on?'Disattiva':'Attiva'}</button>`);
+    $('#smGo',m).onclick=()=>{ closeLayers(); this.toggle(); }; },
+};
+ACTIONS.showmode=()=>{ closeSides(); ShowMode.open(); };
+setTimeout(()=>{ try{ const e0=Anno.enter; Anno.enter=function(){ if(ShowMode.on){ toast('Modalità spettacolo: Annota è bloccato. Disattivala per annotare.',2800); return; } return e0.apply(this,arguments); }; }catch(e){}
+  Tutorial.auto(); },0);
 
 // Indice del "Primo Canzoniere di Mbutozone.it" (264 pagine): titolo, artista, categoria (I italiani, IV italiani vari, N internazionali, NV internazionali vari), pagina (0 = prima pagina del PDF)
 const CANZ_DATA=[["Come deve andare","883 – Max Pezzali","I",2],["Gli Anni","883 – Max Pezzali","I",3],["Solo due parole","Biagio Antonacci","I",4],["Ritorno ad amare","Biagio Antonacci","I",5],["Le donne di Modena","Francesco Baccini","I",6],["Margherita Baldacci","Francesco Baccini","I",7],["Questo piccolo grande amore","Claudio Baglioni","I",8],["Quanto ti voglio","Claudio Baglioni","I",9],["Io dal Mare","Claudio Baglioni","I",10],["Centro di gravità permanente","Franco Battiato","I",11],["Bandiera Bianca","Franco Battiato","I",12],["I giardini di marzo","Lucio Battisti","I",13],["Pensieri e parole","Lucio Battisti","I",14],["Con il nastro rosa","Lucio Battisti","I",15],["La luce dell'est","Lucio Battisti","I",16],["L'isola che non c'è","Edoardo Bennato","I",17],["E' stata tua la colpa","Edoardo Bennato","I",18],["Spaccacuore","Samuele Bersani","I",19],["Giudizi Universali","Samuele Bersani","I",20],["Oggi sono io","Alex Britti","I",21],["Una su un milione","Alex Britti","I",22],["Che cossè l'amor","Vinicio Capossela","I",23],["Regina del florida","Vinicio Capossela","I",24],["Mi Ami davvero","Luca Carboni","I",25],["Ci vuole un fisico bestiale","Luca Carboni","I",26],["Farfallina","Luca Carboni","I",27],["Margherita","Riccardo Cocciante","I",28],["Bella senz'anima","Riccardo Cocciante","I",29],["Questione di Feeling","Riccardo Cocciante","I",30],["Speriamo che piova","Fabio Concato","I",31],["Rosalina","Fabio Concato","I",32],["L'ultimo bacio","Carmen Consoli","I",33],["Parole di Burro","Carmen Consoli","I",34],["Orfeo","Carmen Consoli","I",35],["Non dirgli Mai","Gigi D'Alessio","I",36],["Il Cammino dell'età","Gigi D'Alessio","I",37],["L'anno che Verrà","Lucio Dalla","I",38],["Se io fossi un angelo","Lucio Dalla","I",39],["Kamikaze","Lucio Dalla","I",40],["Tu non mi basti mai","Lucio Dalla","I",41],["Je so' pazzo","Pino Daniele","I",42],["Terra Mia","Pino Daniele","I",43],["Quanno Chiove","Pino Daniele","I",44],["Che male c'è","Pino Daniele","I",45],["Bocca di rosa","Fabrizio De Andrè","I",46],["Il pescatore","Fabrizio De Andrè","I",47],["Rimmel","Francesco De Gregori","I",48],["La Donna Cannone","Francesco De Gregori","I",49],["La Storia","Francesco De Gregori","I",50],["La leva calcistica della classe '68","Francesco De Gregori","I",51],["Sognando la California","Dik Dik","I",52],["L'isola di Wight","Dik Dik","I",53],["Luce","Elisa","I",54],["Rainbow","Elisa","I",55],["Perdono","Tiziano Ferro","I",56],["Imbranato","Tiziano Ferro","I",57],["La favola di Adamo ed Eva","Max Gazzé","I",58],["Il Timido Ubriaco","Max Gazzé","I",59],["L'uomo più furbo","Max Gazzé","I",60],["La tua ragazza sempre","Irene Grandi","I",61],["Eccezionale","Irene Grandi","I",62],["Pigro","Ivan Graziani","I",63],["Monna Lisa","Ivan Graziani","I",64],["Destinazione Paradiso","Gianluca Grignani","I",65],["La mia storia tra le dita","Gianluca Grignani","I",66],["Uguali e Diversi","Gianluca Grignani","I",67],["Lacrime dalla luna","Gianluca Grignani","I",68],["Dio è Morto","Francesco Guccini","I",69],["Il vecchio e il bambino","Francesco Guccini","I",70],["Ho ancora la forza","Francesco Guccini","I",71],["Ragazzo fortunato","Jovanotti - Lorenzo Cherubini","I",72],["Un raggio di sole","Jovanotti - Lorenzo Cherubini","I",73],["Bella","Jovanotti - Lorenzo Cherubini","I",74],["Ti sposerò","Jovanotti - Lorenzo Cherubini","I",75],["Ho perso le parole","Luciano Ligabue","I",76],["Leggero","Luciano Ligabue","I",77],["Piccola stella senza cielo","Luciano Ligabue","I",78],["Certe notti","Luciano Ligabue","I",79],["Ho messo via","Luciano Ligabue","I",80],["Non fai più male","Luciano Ligabue","I",81],["Una Vita da Mediano","Luciano Ligabue","I",82],["Forse mi trovo","Luciano Ligabue","I",83],["La Porta dei sogni","Luciano Ligabue","I",84],["Questa è la mia vita","Luciano Ligabue","I",85],["Ti sento","Luciano Ligabue","I",86],["Libera uscita","Luciano Ligabue","I",87],["Tutti vogliono viaggiare in prima","Luciano Ligabue","I",88],["Eri Bellissima","Luciano Ligabue","I",89],["El Diablo","Litfiba","I",90],["Il Volo","Litfiba","I",91],["Principessa","Marco Masini","I",92],["T'innamorerai","Marco Masini","I",93],["Vacanze Romane","Matia Bazar","I",94],["Messaggio D'amore","Matia Bazar","I",95],["Acqua e Sale","Mina","I",96],["E se domani","Mina","I",97],["Grande Grande Grande","Mina","I",98],["E intanto il tempo passa","Negrita","I",99],["Ho imparato a sognare","Negrita","I",100],["Hollywood","Negrita","I",101],["In un mare di noia","Negrita","I",102],["Non ci guarderemo indietro mai","Negrita","I",103],["Hemingway","Negrita","I",104],["Vertigine","Negrita","I",105],["Laura non c'è","Nek","I",106],["Sei solo tu","Nek","I",107],["C'è un Re","Nomadi","I",108],["Ho difeso il mio amore","Nomadi","I",109],["Io vagabondo","Nomadi","I",110],["Sangue al Cuore","Nomadi","I",111],["Vivo per lei","Oro","I",112],["Quando ti senti sola","Oro","I",113],["Le tue mani","Gatto Panceri","I",114],["Mia","Gatto Panceri","I",115],["Una settimana e un giorno","Gatto Panceri","I",116],["Averti addosso","Gino Paoli","I",117],["Che cosa C'è","Gino Paoli","I",118],["Il cielo in una stanza","Gino Paoli","I",119],["La solitudine","Laura Pausini","I",120],["Tra te e il mare","Laura Pausini","I",121],["Una storia che vale","Laura Pausini","I",122],["Canterò per Te","Pooh","I",123],["Dammi solo un Minuto","Pooh","I",124],["Ci penserò domani","Pooh","I",125],["Tanta voglia di lei","Pooh","I",126],["Uomini Soli","Pooh","I",127],["La danza della pioggia","Raf","I",128],["Iperbole","Raf","I",129],["Via","Raf","I",130],["Adesso Tu","Eros Ramazzotti","I",131],["Più bella cosa","Eros Ramazzotti","I",132],["Un'altra te","Eros Ramazzotti","I",133],["L'ultima Poesia","Francesco Renga","I",134],["Raccontami","Francesco Renga","I",135],["Tracce di te","Francesco Renga","I",136],["Una città per cantare","Ron","I",137],["Sei volata via","Ron","I",138],["Albachiara","Vasco Rossi","I",139],["Ogni Volta","Vasco Rossi","I",140],["Vita Spericolata","Vasco Rossi","I",141],["Vivere","Vasco Rossi","I",142],["Stupido hotel","Vasco Rossi","I",143],["Il mare d'inverno","Enrico Ruggeri","I",144],["Primavera a Sarajevo","Enrico Ruggeri","I",145],["Aria","Daniele Silvestri","I",146],["L'uomo col megafono","Daniele Silvestri","I",147],["La bomba","Daniele Silvestri","I",148],["Il mio nemico","Daniele Silvestri","I",149],["Strade di Francia","Daniele Silvestri","I",150],["Un giorno Lontano","Daniele Silvestri","I",151],["Me fece mele a chepa","Daniele Silvestri","I",152],["Salirò","Daniele Silvestri","I",153],["Il Walzer di un giorno","Gianmaria Testa","I",154],["Un aeroplano a vela","Gianmaria Testa","I",155],["Sole Spento","Timoria","I",156],["Senza Vento","Timoria","I",157],["Casa Mia","Timoria","I",158],["La Descrizione di un Attimo","Tiromancino","I",159],["Strade","Tiromancino","I",160],["Due Destini","Tiromancino","I",161],["Modena","Antonello Venditti","I",162],["Notte prima degli esami","Antonello Venditti","I",163],["Ricordati di Me","Antonello Venditti","I",164],["Il Carrozzone","Renato Zero","I",165],["Più su","Renato Zero","I",166],["Diamante","Zucchero","I",167],["Menta e rosmarino","Zucchero","I",168],["Dindondio","Zucchero","I",169],["Correre di Notte","Stefano Zarfati","IV",170],["Si può dare di più","Ruggeri Tozzi Morandi","IV",171],["Dimmi cosa pensi di Me","Olmo","IV",172],["Ho mangiato la mia ragazza","La Sintesi","IV",174],["Il giorno della mia festa","Marina Rei","IV",175],["Festival","Paola e Chiara","IV",176],["Insieme a te non ci sto più","Caterina Caselli","IV",177],["La Mia Signorina","Neffa","IV",178],["La Rondine","Mango","IV",179],["L'emozione non ha voce","Adriano Celentano","IV",180],["'O Sarracino","Renato Carosone","IV",181],["Quella carezza della sera","New Trolls","IV",182],["Respira","Roberto Angelini","IV",183],["Se poi mi chiami","Simone Patrizi","IV",184],["Quanto t'ho Amato","Roberto Benigni","IV",185],["Un Mondo D'amore","Gianni Morandi","IV",186],["Please Forgive Me","Bryan Adams","N",187],["Everything I Do","Bryan Adams","N",188],["Let It Be","Beatles","N",189],["Yesterday","Beatles","N",190],["Michelle","Beatles","N",191],["Always","Bon Jovi","N",192],["It's my life","Bon Jovi","N",193],["Romeo and Juliet","Dire Straits","N",194],["Sultuns Of Swing","Dire Straits","N",195],["Brothers in arms","Dire Straits","N",196],["Blowing in the wind","Bob Dylan","N",197],["Knockin' on Heaven's Door","Bob Dylan","N",198],["Hotel California","The Eagles","N",199],["Take it easy","The Eagles","N",200],["Depende","Jarabe De Palo","N",201],["La Flaca","Jarabe De Palo","N",202],["Stillness of Heart","Lenny Kravitz","N",203],["Believe in me","Lenny Kravitz","N",204],["Hands Clean","Alanis Morissette","N",205],["Ironic","Alanis Morissette","N",206],["The Hindu Times","Oasis","N",207],["Stop crying your heart out","Oasis","N",208],["Learning to Fly","Pink Floyd","N",209],["Shine on you crazy diamond (Part V)","Pink Floyd","N",210],["Wish you were here","Pink Floyd","N",211],["Every breathe you take","Police","N",212],["Message in a bottle","Police","N",213],["Roxanne","Police","N",214],["By The way","Red Hot Chili Peppers","N",215],["Californication","Red Hot Chili Peppers","N",216],["Otherside","Red Hot Chili Peppers","N",217],["Road Trippin'","Red Hot Chili Peppers","N",218],["I'll Take the rain","Rem","N",219],["Losing my religion","Rem","N",220],["Man on the Moon","Rem","N",221],["Secret Garden","Bruce Springsteen","N",222],["Streets Of Philadelphia","Bruce Springsteen","N",223],["The ghost of Tom Joad","Bruce Springsteen","N",224],["Father and son","Cat Stevens","N",225],["Wild World","Cat Stevens","N",226],["U2","Cat Stevens","N",227],["All I Want is you","Cat Stevens","N",227],["One","Cat Stevens","N",228],["Who's Gonna Ride your Wild Horses","Cat Stevens","N",229],["With or without you","Cat Stevens","N",230],["Angie","Rolling Stones","NV",231],["Because the Night","10.000 Maniacs","NV",233],["Complicated","Avril Lavigne","NV",234],["Crush","Jennifer Paige","NV",235],["Don't let me get me","Pink","NV",236],["Englishman In New York","Sting","NV",237],["Manà","En El Muelle De San Blas","NV",238],["I just called to say I love","Stevie Wonder","NV",239],["Imagine","John Lennon","NV",240],["Iris Goo Goo Dolls","","NV",241],["It Takes A Fool To Remain Sane","The Ark","NV",242],["Kiss From a Rose","Seal","NV",243],["Kiss Me","Sixpence None The Richer","NV",244],["Light my fire","The Doors","NV",245],["Nothing Else Matters","Me tallica","NV",246],["Now and forever","Richard Marxs","NV",247],["Out Of Reach","Gabrielle","NV",248],["Side","Travis","NV",249],["Superman","Five for Fighting","NV",250],["Somethin' Stupid","Robbie Williams & Nicole Kidman","NV",251],["The sounds of Silence","Paul Simon","NV",252],["Sleeping In my car","Roxette","NV",253],["Through the Barricades","Spandau Ballet","NV",254],["Too much love will kill you","Brian May","NV",255],["Wherever You Will Go","The Calling","NV",257],["Wind of Change","Scorpions","NV",258],["Would you be happier? The Corrs","","NV",259],["Your Song","Elton John","NV",260]];

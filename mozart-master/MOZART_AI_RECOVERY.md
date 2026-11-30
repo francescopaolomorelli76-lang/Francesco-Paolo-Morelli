@@ -9,7 +9,7 @@ Aggiornato: 2026-11-30 · Proprietà: FP Morelli — Web Design Tech
 6. **Cartelle**: `leggio/` web-app (src/ + build.py + vendor/), `mozart-ios/` app iOS (XcodeGen project.yml, Swift), `mozart-android/` guida Android, `sito/` e `sito2/` sito promozionale, `canzoniere/` indici, `docs/`, `codemagic.yaml`, `mozart-master/` questa documentazione.
 7. **Completate** (provate in browser): vedi `MOZART-RIEPILOGO.md` (annotazioni, lingue, accordi, Songbook, canzoniere, scanner, import web, respiro, timer, barra Annota…), Scrivici (web).
 8. **Incomplete / non provate su dispositivo**: tutto il Swift (SecureHost, mail, scanDocs, MIDI, download); Android; moduli 10, 14, 20, 23-29, 32 (vedi report).
-9. **Ultimo modulo affrontato**: Modulo 01 (stabilità) parte 1 — diagnostica, avvio sicuro, memoria.
+9. **Ultimo modulo affrontato**: blocco Moduli 23, 19, 20 (senza referral), 18 (versioni), 28 (file `pro.js`) dopo Modulo 01 parte 1.
 10. **Ultima operazione**: creazione cartella `mozart-master/` e tag di backup.
 11. **File modificati di recente**: `leggio/src/app.js` (Contact), `native.js`, `icons.js`, `mozart-ios/Mozart/{SecureHost,WebViewController}.swift`.
 12. **Bug noti**: segnalati dall'utente su iPad e non riprodotti qui (crash in annotazione, pagine bianche, "Prima e dopo" bloccato nelle vecchie build). Servono log dall'iPad.
@@ -18,4 +18,4 @@ Aggiornato: 2026-11-30 · Proprietà: FP Morelli — Web Design Tech
 15. **Ultimi test**: Playwright su Chromium (touch via CDP) — OK per moduli web; **nessun test su iPad/Android**.
 16. **Ultimo backup**: tag Git `mozart-master-original-backup` (= commit `e7f9ce9`) + `MOZART_MASTER_ORIGINAL_BACKUP.zip` (sha256 `40dd327b…c7ee3e`, consegnato al proprietario).
 17. **Ultimo commit funzionante**: `e7f9ce9` (ramo `claude/fervent-sagan-xuja93`).
-18. **Prossima operazione**: Modulo 01 — aggiungere registro diagnostico errori + schermata "Invia diagnostica" e recupero ultima sessione; poi decidere Mod. 20 (vedi report).
+18. **Prossima operazione**: Modulo 25 (segnalibri), 24-27 import MIDI e intonazione, poi 05/06/07 verifica a fondo; Modulo 20 referral/Mozart76 attende decisione del proprietario.

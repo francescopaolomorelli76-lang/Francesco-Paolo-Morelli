@@ -1,0 +1,2 @@
+# Dipendenze
+Web: pdf.js, pdf-lib, tesseract.js (+ dati `assets/tessdata`), font Bodoni Moda / Manrope / Noto Music (Google Fonts, licenze OFL) — vedere `leggio/vendor` e `CDN` in `leggio/build.py` per le versioni esatte. iOS: Swift/UIKit/WebKit/Vision/VisionKit/MessageUI/CoreMIDI (framework Apple), XcodeGen. Test: Node + Playwright. **Da fare**: elenco versioni+licenze completo e verifica licenze campioni audio.

@@ -1,4 +1,5 @@
 # Istruzioni per Claude
+Vedi anche `mozart-master/` (documentazione di recupero e report MASTER 2027).
 
 - Rispondi sempre in italiano, in tutti i messaggi in chat.
 - Progetto: app Mozart (leggio digitale FPM) in `leggio/` e app iOS in `mozart-ios/`.

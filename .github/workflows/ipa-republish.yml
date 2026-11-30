@@ -1,0 +1,30 @@
+# Prende l'IPA di una compilazione già riuscita e la pubblica come file scaricabile (release ipa-latest).
+# Non usa Mac: gira su Linux, quindi parte subito.
+name: IPA pubblica da una build riuscita
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Numero della compilazione Mozart iOS riuscita"
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Mozart-iPad-iPhone-ipa
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -lh Mozart.ipa
+          gh release delete ipa-latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create ipa-latest Mozart.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Mozart IPA (ultima versione)" \
+            --notes "IPA non firmata dalla compilazione ${{ inputs.run_id }}. Si installa con Sideloadly o AltStore."

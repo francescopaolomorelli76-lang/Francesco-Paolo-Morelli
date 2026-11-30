@@ -11,10 +11,12 @@ const DB = {
       });
     }catch(e){ this.db=null; }
   },
+  // un salvataggio fallito (memoria piena, archivio bloccato) non deve passare inosservato
+  _fail(store,mode,err){ try{ Diag.log('archivio',(mode==='readwrite'?'Scrittura':'Lettura')+' non riuscita in '+store+': '+(err&&(err.name||err.message)||'errore')); if(mode==='readwrite'&&Date.now()-(this._w||0)>20000){ this._w=Date.now(); window.toast&&toast('Attenzione: non riesco a salvare. Libera spazio sul dispositivo ed esporta un backup.',5200); } }catch(e){} },
   _req(store,mode,fn){
     if(!this.db) return Promise.resolve(undefined);
     return new Promise(res=>{
-      try{const t=this.db.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(undefined);t.onabort=()=>res(undefined);}catch(e){res(undefined)}
+      try{const t=this.db.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>{ DB._fail(store,mode,t.error); res(undefined); };t.onabort=()=>{ DB._fail(store,mode,t.error); res(undefined); };}catch(e){ DB._fail(store,mode,e); res(undefined)}
     });
   },
   // Le schede degli spartiti (leggere) sono separate dai PDF (pesanti, in 'pdf:<id>'):

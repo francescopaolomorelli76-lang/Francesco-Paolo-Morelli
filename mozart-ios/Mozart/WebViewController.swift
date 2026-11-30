@@ -75,6 +75,11 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         NotificationCenter.default.addObserver(self, selector: #selector(captureChanged), name: UIScreen.capturedDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(userTookScreenshot), name: UIApplication.userDidTakeScreenshotNotification, object: nil)
         applySecure()
+        NotificationCenter.default.addObserver(self, selector: #selector(lowMemory), name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
+    }
+    // il sistema chiede memoria: la pagina salva e libera le immagini in cache
+    @objc private func lowMemory() {
+        webView.evaluateJavaScript("typeof Diag!=='undefined'&&Diag.lowMemory('iOS')", completionHandler: nil)
     }
 
     // MARK: file in arrivo (Apri con Mozart, AirDrop, File)

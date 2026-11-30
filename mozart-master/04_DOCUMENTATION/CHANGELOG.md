@@ -1,3 +1,4 @@
 # Changelog
 - 2026-11-30 MASTER 2027 F1: tag `mozart-master-original-backup`, documentazione di recupero.
 - Prima: Scrivici + protezione schermate (`e7f9ce9`); canzoniere/Songbook; lingue; accordi; vedi `MOZART-RIEPILOGO.md` e `git log`.
+- 2026-11-30 MODULO 01 (parte 1): `leggio/src/diag.js` registro diagnostico (errori, promesse, archivio), rilevamento chiusura anomala, avvio sicuro (non riapre in ciclo uno spartito che blocca l'app), avviso di memoria (iOS→JS) con svuotamento cache, `navigator.storage.persist()`, salvataggio prima di operazioni pesanti, errori di scrittura IndexedDB ora visibili; pagina PDF che non si disegna: log + 2° tentativo a bassa risoluzione (prima il `catch` restituiva silenziosamente = pagina bianca). Impostazioni → Registro diagnostico → Invia a FPM (Scrivici).

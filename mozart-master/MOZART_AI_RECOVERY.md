@@ -9,7 +9,7 @@ Aggiornato: 2026-11-30 · Proprietà: FP Morelli — Web Design Tech
 6. **Cartelle**: `leggio/` web-app (src/ + build.py + vendor/), `mozart-ios/` app iOS (XcodeGen project.yml, Swift), `mozart-android/` guida Android, `sito/` e `sito2/` sito promozionale, `canzoniere/` indici, `docs/`, `codemagic.yaml`, `mozart-master/` questa documentazione.
 7. **Completate** (provate in browser): vedi `MOZART-RIEPILOGO.md` (annotazioni, lingue, accordi, Songbook, canzoniere, scanner, import web, respiro, timer, barra Annota…), Scrivici (web).
 8. **Incomplete / non provate su dispositivo**: tutto il Swift (SecureHost, mail, scanDocs, MIDI, download); Android; moduli 10, 14, 20, 23-29, 32 (vedi report).
-9. **Ultimo modulo affrontato**: FASE 1 (backup + analisi + documenti) del MASTER 2027; prima: Scrivici + anti-screenshot.
+9. **Ultimo modulo affrontato**: Modulo 01 (stabilità) parte 1 — diagnostica, avvio sicuro, memoria.
 10. **Ultima operazione**: creazione cartella `mozart-master/` e tag di backup.
 11. **File modificati di recente**: `leggio/src/app.js` (Contact), `native.js`, `icons.js`, `mozart-ios/Mozart/{SecureHost,WebViewController}.swift`.
 12. **Bug noti**: segnalati dall'utente su iPad e non riprodotti qui (crash in annotazione, pagine bianche, "Prima e dopo" bloccato nelle vecchie build). Servono log dall'iPad.

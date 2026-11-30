@@ -118,7 +118,14 @@ async function renderPage(dir,opts={}){
   // Si resta sotto i 9 milioni per tela anche con lo zoom.
   const dpr=Math.min(baseDpr()*(Zoom.z>1.05?Math.min(Zoom.z,3):1), Math.sqrt(9e6/Math.max(1,W*H)));
   let v;
-  try{ v=await drawPageTo(ST.page,W,H,dpr); }catch(e){ return; }
+  try{ v=await drawPageTo(ST.page,W,H,dpr); }
+  catch(e){
+    // niente pagina bianca muta: registra, libera la memoria e riprova una volta con meno risoluzione
+    Diag.log('pagina','Disegno pagina '+(ST.page+1)+' non riuscito',e&&e.message);
+    if(seq!==renderSeq) return;
+    try{ for(const q of pageCache.values()){ q.off.width=q.off.height=1; } pageCache.clear(); v=await drawPageTo(ST.page,W,H,1); }
+    catch(e2){ Diag.log('pagina','Secondo tentativo fallito',e2&&e2.message); toast('Questa pagina non si disegna. Tocca di nuovo o riapri lo spartito.',4200); return; }
+  }
   if(seq!==renderSeq) return;
   const old = (dir && ST.settings.turnAnim!==false && !pageWrap.hidden) ? snapshotPage() : null;
   pageGeom={w:v.off.width,h:v.off.height,cssW:v.cssW,cssH:v.cssH,dpr,offX:-v.crop.l*v.cssW,offY:-v.crop.t*v.cssH};
@@ -569,6 +576,7 @@ function showSettings(){
     ${switchRow('setZones','Tocca ai lati per girare pagina',s.tapZones,'Sinistra: indietro · destra: avanti · centro: barre.')}
     <div class="field"><label>Dimensione di pannelli e finestre (anche pizzicando con due dita)</label><div class="seg" id="setUiz">${[[.8,'Piccola'],[1,'Normale'],[1.2,'Grande'],[1.45,'Molto grande']].map(([v,l])=>`<button data-z="${v}" class="${Math.abs((s.uiz||1)-v)<.04?'on':''}">${l}</button>`).join('')}</div></div>
     ${window.MozartNative&&MozartNative.setSecure?switchRow('setSecure','Proteggi le schermate',true,'Blocca screenshot e registrazione dello schermo: nelle immagini Mozart appare nero.'):''}
+    <div class="toolRow" style="width:100%"><span style="flex:1"><b>Registro diagnostico</b><br><small style="color:var(--muted)">Errori registrati su questo dispositivo, da inviare solo se vuoi</small></span><button class="ghostBtn" id="setDiag">Apri</button></div>
     <div class="eyebrow" style="margin-top:6px">Barra di Annota</div>
     <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.86)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.86)*100)}" style="--v:${((s.annoBarA??.86)*100-30)/70*100}%"></div>
     ${switchRow('setLbl','Nome sotto ogni icona',s.annoLabels!==false,'Così le funzioni si capiscono al volo.')}
@@ -584,6 +592,7 @@ function showSettings(){
   const ab=$('#setAb'); ab.oninput=()=>{ s.annoBarA=+ab.value/100; $('#abv').textContent=ab.value+'%'; ab.style.setProperty('--v',(ab.value-30)/70*100+'%'); saveSettings(); try{ Anno.labelBar(); }catch(e){} };
   s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide');
   const sb=$('#setSecure'); if(sb){ MozartNative.getSecure().then(v=>{ sb.classList.toggle('on',!!v); sb.setAttribute('aria-checked',!!v); }).catch(()=>{}); sb.onclick=()=>{ const on=!sb.classList.contains('on'); MozartNative.setSecure(on).then(v=>{ sb.classList.toggle('on',!!v); sb.setAttribute('aria-checked',!!v); toast(v?'Screenshot e registrazione bloccati':'Protezione schermate disattivata',2600); }); }; }
+  $('#setDiag').onclick=()=>Diag.open();
   const lp=$('#setLp'); lp.oninput=()=>{s.longPress=+lp.value;$('#lpv').textContent=lp.value+' ms';lp.style.setProperty('--v',((lp.value-250)/7.5)+'%');saveSettings()};
   m2.querySelector('[data-ok]').onclick=closeLayers;
 }
@@ -630,7 +639,7 @@ function showAbout(){
 // ---------- Scrivici: messaggio a FPM webdesignertech ----------
 const Contact={
   to:'fpm@fpmwebdesignertech.it',
-  open(){
+  open(o={}){
     const m=modal('Scrivici',`<div class="hint">Domande, problemi o idee per migliorare Mozart? Scrivi qui: il messaggio parte dalla tua posta verso FPM webdesignertech.</div>
       <div class="field"><label for="ctKind">Argomento</label><select id="ctKind"><option>Domanda</option><option>Segnala un problema</option><option>Suggerimento</option><option>Collaborazione</option><option>Altro</option></select></div>
       <div class="field"><label for="ctName">Il tuo nome</label><input id="ctName" autocomplete="name"></div>
@@ -638,6 +647,7 @@ const Contact={
       <label class="switchRow" style="gap:10px"><span class="hint" style="font-size:13px">Aggiungi informazioni tecniche (versione, dispositivo) per aiutarci a capire</span><input type="checkbox" id="ctTech" checked style="width:22px;height:22px;accent-color:var(--gold)"></label>
       <div class="hint" id="ctNote" style="font-size:12.5px">Scrivi a: ${this.to}</div>`,
       `<button class="ghostBtn" id="ctCopy">${iconSvg('copy')}Copia indirizzo</button><button class="goldBtn" id="ctSend">${iconSvg('mail')}Invia</button>`);
+    if(o.kind) $('#ctKind',m).value=o.kind; if(o.diag){ m._diag=true; $('#ctMsg',m).value='Descrivi qui cosa è successo: '; $('#ctNote',m).textContent='Verrà aggiunto il registro tecnico (senza titoli né annotazioni).'; }
     $('#ctCopy',m).onclick=async()=>{ try{ await navigator.clipboard.writeText(this.to); toast('Indirizzo copiato: '+this.to,2600); }catch(e){ toast(this.to,3500); } };
     $('#ctSend',m).onclick=()=>this.send(m);
   },
@@ -645,7 +655,7 @@ const Contact={
     const msg=$('#ctMsg',m).value.trim(); if(msg.length<5){ $('#ctMsg',m).focus(); return toast('Scrivi il messaggio',2200); }
     const kind=$('#ctKind',m).value, name=$('#ctName',m).value.trim();
     const tech=$('#ctTech',m).checked?`\n\n—\nMozart · ${window.MozartNative&&MozartNative.app?'app iPad/iPhone':'versione web'} · ${navigator.platform||''} · ${navigator.language||''}`:'';
-    const subject='Mozart · '+kind, body=(name?`Da: ${name}\n\n`:'')+msg+tech;
+    const subject='Mozart · '+kind, body=(name?`Da: ${name}\n\n`:'')+msg+tech+(m._diag&&typeof Diag!=='undefined'?'\n\n'+Diag.report(40):'');
     if(window.MozartNative&&MozartNative.mail){
       MozartNative.mail(this.to,subject,body).then(r=>{ if(r==='mailto') toast('Si apre la tua app di posta',2600); closeLayers(); }).catch(()=>{ toast('Nessuna app di posta: indirizzo copiato, scrivici da dove preferisci',4200); try{ navigator.clipboard.writeText(this.to); }catch(e){} });
     } else {
@@ -750,7 +760,11 @@ async function boot(){
   Anno.init(); Piano.build(); Zoom.init(); UIZoom.init(); Bright.apply(); Clock.init(); AutoSave.init();
   let last=null; try{last=JSON.parse(localStorage.getItem('fpm-last')||'null')}catch(e){}
   const start = (last && ST.scores.find(s=>s.id===last.id)) ? last : {id:[...ST.scores].sort((a,b)=>b.pages-a.pages)[0]?.id, page:0};
-  if(start.id) await openScore(start.id,start.page||0);
+  // avvio sicuro: se l'ultima apertura non è mai finita (spartito corrotto o troppo pesante) non la ripete in ciclo
+  let stuck=null; try{ stuck=localStorage.getItem(Diag.OPEN); }catch(e){}
+  if(start.id&&stuck===start.id){ Diag.log('avvio','Apertura automatica saltata: l\'ultimo avvio con questo spartito non era finito'); setTimeout(()=>toast('Mozart si era chiuso aprendo l\'ultimo spartito: l\'ho lasciato chiuso. Aprilo dalla libreria.',5200),1200); try{ localStorage.removeItem(Diag.OPEN); }catch(e){} }
+  else if(start.id){ try{ localStorage.setItem(Diag.OPEN,start.id); }catch(e){} try{ await openScore(start.id,start.page||0); }catch(e){ Diag.log('avvio','Apertura ultimo spartito fallita',e&&e.message); } try{ localStorage.removeItem(Diag.OPEN); }catch(e){} }
   renderLibrary(); boot.ready();
+  if(Diag.lastCrash) setTimeout(()=>toast('Mozart si era chiuso in modo imprevisto. Se succede spesso: Impostazioni → Registro diagnostico → Invia a FPM.',6000),2500);
   if(ST.settings.firstRun){ if(innerWidth>=900) openSide('library'); setTimeout(()=>toast('Suggerimento: tieni premuto sui bordi dello schermo per mostrare barre e pannelli',4200),900); ST.settings.firstRun=false; saveSettings(); }
 }

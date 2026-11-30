@@ -80,6 +80,9 @@ begin
   if new.kind = 'regolePerc' and n ->> 'stato' not in ('proposta') and (n ->> 'stato') is distinct from (o ->> 'stato') then raise exception 'Solo FPM approva le regole'; end if;
   -- accessi: un dottore può solo chiedere l'accesso; approvare spetta a Clinia o FPM
   if new.kind = 'accessi' and not tit and (n ->> 'stato' <> 'attesa' or lower(n ->> 'email') <> email_utente()) then raise exception 'Solo Clinia o FPM approvano gli accessi'; end if;
+  -- stanze: ognuno prenota solo per sé (Marco per sé come titolare); nessuno occupa stanze a nome di altri
+  if new.kind = 'rooms' and not (('spec:' || (n ->> 'doctorId')) = any(public.parti_app()) or (tit and n ->> 'doctorId' = 'marco-morelli')) then
+    raise exception 'Si prenotano stanze solo per sé'; end if;
   new.aggiornato_il := now(); new.aggiornato_da := auth.uid();
   return new;
 end $$;

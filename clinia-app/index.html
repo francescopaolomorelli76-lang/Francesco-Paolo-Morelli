@@ -4040,6 +4040,38 @@ const _tabHTML52c=tabHTML;tabHTML=function(){const h=_tabHTML52c();return CLOUD_
 addEventListener("online",()=>{if(CLOUD.on)CLOUD.pull()});
 CLOUD.init();
 
+/* ---------- Controllo FPM: stanze occupate fuori dal contatore (in tempo reale, con avvisi) ---------- */
+// Ogni ora di stanza deve essere coperta da un pacchetto attivo e pagato. Qui si vede subito chi è fuori.
+function fuoriContatore(){const out=[],da=addDays(today(),-30),fmt=b=>`${room(b.roomId).name} · ${fmtD(b.date,{weekday:"short",day:"numeric",month:"short"})} ${b.start}–${b.end}`;
+  for(const b of S.rooms.filter(b=>b.date>=da)){const id=b.doctorId,nm=docNome(id),h=oreTurnoB(b);
+    if(id===OWNER.doctorId){out.push({k:"own:"+b.id,l:"giallo",id,ore:h,t:`Marco (titolare) ha occupato ${fmt(b)} per sé: gratis, fuori contatore.`});continue}
+    if(modalita(id)==="percentuale"){const r=(S.regolePerc||{})[id];if(!(r&&r.stato==="approvata"&&r.regola==="ora_usata"))out.push({k:"perc:"+b.id,l:"giallo",id,ore:h,t:`${nm} (a percentuale) ha occupato ${fmt(b)}: ${r&&r.stato==="approvata"?"regola senza compenso FPM":"manca la regola del compenso"}.`});continue}
+    const c=pacchetto(id);if(!c||!inFinestra(c,b.date)){out.push({k:"nopac:"+b.id,l:"rosso",id,ore:h,t:`${nm} occupa ${fmt(b)} senza un pacchetto attivo e pagato.`});continue}}
+  for(const d of professionisti()){if(modalita(d.id)==="percentuale")continue;const u=oreUso(d.id);if(u.c&&u.residue<0)out.push({k:"oltre:"+d.id+":"+Math.round(-u.residue*10),l:"rosso",id:d.id,ore:-u.residue,t:`${d.name} ha prenotato ${oreFmt(-u.residue)} oltre le ore del pacchetto.`})}
+  // visite in Clinia senza una stanza prenotata (possibile uso di una stanza non registrato)
+  for(const a of S.appts.filter(a=>a.status==="confermata"&&!a.online&&a.date>=da&&a.doctorId!==OWNER.doctorId)){const t=toMin(a.time),f=t+(a.dur||30);
+    if(!S.rooms.some(b=>b.doctorId===a.doctorId&&b.date===a.date&&toMin(b.start)<=t&&toMin(b.end)>=f))out.push({k:"nostanza:"+a.id,l:"giallo",id:a.doctorId,ore:(a.dur||30)/60,t:`${docNome(a.doctorId)} ha una visita il ${fmtD(a.date,{day:"numeric",month:"short"})} alle ${a.time} senza stanza prenotata.`})}
+  // dottori con accesso attivo ma senza pacchetto pagato
+  for(const[id,ac]of Object.entries(S.accessi||{})){if(ac.stato!=="approvato"||!doc(id)||rimosso(id)||modalita(id)==="percentuale")continue;const att=S.crediti.some(c=>c.docId===id&&c.stato==="attesa_pag");
+    if(!pacchetto(id))out.push({k:"senza:"+id+(att?":att":""),l:att?"grigio":"giallo",id,ore:0,t:`${docNome(id)} è attivo in app ma senza pacchetto${att?" (uno in attesa del tuo pagamento)":""}.`})}
+  const ord={rosso:0,giallo:1,grigio:2};return out.sort((a,b)=>ord[a.l]-ord[b.l])}
+function controlloFpmHTML(){const L=fuoriContatore(),ore=r2(L.filter(x=>x.l!=="grigio").reduce((t,x)=>t+x.ore,0));
+  return `<section class="card stack" style="gap:8px;border-color:${L.some(x=>x.l==="rosso")?STATO_COL.rosso:L.length?STATO_COL.giallo:"var(--line)"}"><div class="row between"><h3>Fuori dal contatore</h3><span class="badge ${L.length?"warn":""}">${L.length||"✓"}</span></div>
+   <p class="tiny">Stanze e visite degli ultimi 30 giorni e future non coperte da un pacchetto pagato. Si aggiorna da solo; ti arriva un avviso a ogni nuovo caso.</p>
+   ${L.length?`<p class="small">Ore fuori contatore: <b>${oreFmt(ore)}</b> (valore per FPM ${eur(r2(ore*CANONE_ORA))})</p>`+L.map(x=>`<div class="row small" style="gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:6px"><i style="width:11px;height:11px;border-radius:11px;background:${STATO_COL[x.l]};flex:none;margin-top:5px"></i><span>${esc(x.t)}</span></div>`).join(""):`<p class="small">✅ Tutte le stanze occupate sono coperte da pacchetti pagati.</p>`}</section>`}
+function controlliFpm(){if(!isFpm())return false;S.ctrlVisti=S.ctrlVisti||{};const nuovi=fuoriContatore().filter(x=>x.l!=="grigio"&&!S.ctrlVisti[x.k]);if(!nuovi.length)return false;
+  nuovi.forEach(x=>S.ctrlVisti[x.k]=Date.now());
+  if(nuovi.length<=3)nuovi.forEach(x=>notifFPM("controllo",x.l==="rosso"?"Controllo: stanza fuori contatore":"Controllo stanze",x.t));
+  else notifFPM("controllo",`Controllo: ${nuovi.length} nuovi casi fuori contatore`,nuovi.slice(0,3).map(x=>x.t).join(" · ")+" …");
+  if(nuovi.some(x=>x.l==="rosso"))notify("Controllo FPM",nuovi.find(x=>x.l==="rosso").t,"Clinia");save();return true}
+const _controllaOreCtrl=controllaOre;controllaOre=function(){const a=_controllaOreCtrl(),b=controlliFpm();return a||b};
+const _fpmDottoriTabCtrl=fpmDottoriTab;fpmDottoriTab=function(){const h=_fpmDottoriTabCtrl(),i=h.indexOf("</div>",h.indexOf('class="fpmhead"'))+6;return h.slice(0,i)+controlloFpmHTML()+h.slice(i)};
+const _bancaFpmCtrl=bancaFpm;bancaFpm=function(){return controlloFpmHTML()+_bancaFpmCtrl()};
+// numero dei casi sul pulsante Dottori dell'area FPM
+const _mainScreenCtrl=mainScreen;mainScreen=function(){const h=_mainScreenCtrl();if(!isFpm())return h;const n=fuoriContatore().filter(x=>x.l!=="grigio").length;return n?h.replace(/(data-v="fpmdott"[^>]*>[\s\S]*?<span>Dottori)(<\/span>)/,`$1 · ${n}$2`):h};
+// con il database: controllo appena arrivano dati nuovi
+if(typeof CLOUD!=="undefined"){const _pullCtrl=CLOUD.pull.bind(CLOUD);CLOUD.pull=async function(p){const r=await _pullCtrl(p);if(isFpm()&&controlliFpm())render();return r}}
+
 /* ---------- App installabile (PWA) ---------- */
 const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 let installEvt=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;render()});

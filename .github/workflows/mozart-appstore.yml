@@ -71,7 +71,7 @@ jobs:
           mkdir -p ~/.appstoreconnect/private_keys
           cp "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" ~/.appstoreconnect/private_keys/
           xcrun altool --upload-package "$IPA" --type ios --apple-id 6841934496 \
-            --bundle-id com.morelli.mozart --bundle-short-version-string 1.0 --bundle-version "${{ github.run_number }}" \
+            --bundle-id com.morelli.mozart.LRL5GY5VG3 --bundle-short-version-string 1.0 --bundle-version "${{ github.run_number }}" \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > build/upload.log 2>&1 \
             || { grep -v '^$' build/upload.log | head -15 | sed 's/^/::error::/'; exit 1; }
           cat build/upload.log | tail -n 15

@@ -7475,6 +7475,19 @@ showSearchPop=function(el){
 (function(){ const a0=addScore; addScore=async function(){ const sc=await a0.apply(this,arguments); try{ if(Canz.isMbuto(sc)){ Canz.built(sc); await DB.putScore(sc); setTimeout(()=>toast(`Canzoniere riconosciuto: ${sc.songs.length} canzoni. Cercale con la lente in alto`,4200),600); } }catch(e){} return sc; };
   const o0=openScore; openScore=async function(){ const r=await o0.apply(this,arguments); try{ const sc=ST.cur; if(sc&&!sc.songs&&!sc.noSongs&&sc.pages>=30) (window.requestIdleCallback||setTimeout)(()=>Canz.attach(sc,true),{timeout:4000}); }catch(e){} return r; }; })();
 
+// ============ Versione App Store: senza le funzioni che prelevano contenuti da siti terzi ============
+// Attiva solo con MOZART_STORE=1 nella compilazione iOS. Le funzioni restano nel codice e tornano
+// con un aggiornamento dell'app (nessun interruttore nascosto o a distanza), dopo aver ottenuto i permessi dei siti.
+if(window.MOZART_STORE){
+  document.body.classList.add('store');
+  const st=document.createElement('style');
+  st.textContent='[data-act="pop"],[data-act="web"],[data-m="web"],[data-src="web"],[data-s="web"],#sgTabs [data-t="pop"]{display:none!important}';
+  document.head.appendChild(st);
+  const soon=()=>toast('Funzione in arrivo con un prossimo aggiornamento',3000);
+  ACTIONS.pop=soon; ACTIONS.web=soon;
+  WebImport.open=soon; PopSong.open=soon; PopSong.auto=soon;
+}
+
 // ================= Ponte con l'app nativa Mozart per iPad/iPhone =================
 // Nell'app (WKWebView) esiste window.webkit.messageHandlers.mozart: condivisione nativa (AirDrop, WhatsApp, File),
 // lettura del testo stampato con Vision di Apple, file aperti da File/AirDrop ("Apri con Mozart").

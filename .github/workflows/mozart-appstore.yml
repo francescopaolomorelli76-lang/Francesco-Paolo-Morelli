@@ -31,7 +31,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/keys"
           echo "${{ secrets.ASC_KEY_P8 }}" | base64 --decode > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
       - name: Contenuto dell'app
-        run: python3 leggio/build.py --ios mozart-ios/Web
+        run: MOZART_STORE=1 python3 leggio/build.py --ios mozart-ios/Web
       - name: XcodeGen
         run: brew install xcodegen && cd mozart-ios && xcodegen generate
       - name: Archivio firmato

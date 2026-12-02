@@ -37,13 +37,15 @@ jobs:
       - name: Archivio firmato
         run: |
           cd mozart-ios
+          mkdir -p build
           xcodebuild -project Mozart.xcodeproj -scheme Mozart -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/Mozart.xcarchive \
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            archive | tail -n 40
+            archive > build/archive.log 2>&1 || { grep -E 'error:|ARCHIVE FAILED' build/archive.log | head -15 | sed 's/^/::error::/'; tail -n 30 build/archive.log; exit 1; }
+          tail -n 5 build/archive.log
           test -d build/Mozart.xcarchive
       - name: Esporta e invia a App Store Connect
         run: |
@@ -62,4 +64,7 @@ jobs:
           xcodebuild -exportArchive -archivePath build/Mozart.xcarchive -exportOptionsPlist build/ExportOptions.plist \
             -exportPath build/export -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tail -n 30
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" > build/export.log 2>&1 \
+            || { grep -iE 'error|invalid|fail|rejected|bundle|app record|ITMS' build/export.log | head -20 | sed 's/^/::error::/'; tail -n 40 build/export.log; exit 1; }
+          tail -n 25 build/export.log
+          grep -q 'Upload succeeded\|EXPORT SUCCEEDED' build/export.log || { echo '::error::Non risulta un invio riuscito: controlla il log'; exit 1; }

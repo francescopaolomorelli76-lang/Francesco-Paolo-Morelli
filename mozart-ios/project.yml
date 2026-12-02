@@ -60,6 +60,7 @@ targets:
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
         NSMicrophoneUsageDescription: Mozart usa il microfono per l'accordatore e per registrare le tue prove.
         NSCameraUsageDescription: Mozart usa la fotocamera per scansionare gli spartiti.
+        NSBluetoothAlwaysUsageDescription: Mozart usa il Bluetooth per collegare tastiere e pianoforti digitali MIDI.
         NSPhotoLibraryUsageDescription: Mozart apre le foto degli spartiti per trasformarle in pagine.
         NSPhotoLibraryAddUsageDescription: Mozart può salvare immagini nella libreria foto.
         UIFileSharingEnabled: true

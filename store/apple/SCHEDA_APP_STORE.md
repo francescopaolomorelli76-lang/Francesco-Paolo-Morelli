@@ -2,7 +2,7 @@
 Titolare: FP Morelli — Web Design Tech · Prezzo deciso dal proprietario: **19,90 €** (vedi nota prezzo).
 
 ## Dati
-- **Nome**: Mozart - FPM (deciso dal proprietario, 30 caratteri max; sotto l'icona sul dispositivo resta «Mozart»).
+- **Nome nello store: «Mozart Leggio FPM»** («Mozart» era occupato; Apple ID app 6841934496, SKU MOZART-001). Prima scelta «Mozart - FPM» (deciso dal proprietario, 30 caratteri max; sotto l'icona sul dispositivo resta «Mozart»).
 - **Sottotitolo** (30): Leggio digitale per musicisti
 - **Bundle ID**: `com.morelli.mozart` · **SKU**: `mozart-fpm-001` · lingua principale: Italiano
 - **Categoria**: Musica (secondaria: Produttività) · **Classificazione età**: 4+ (nessun contenuto sensibile; l'app può aprire pagine web per cercare canzoni → rispondere al questionario con onestà)

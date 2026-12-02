@@ -55,7 +55,7 @@ jobs:
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>export</string>
             <key>teamID</key><string>$TEAM</string>
             <key>signingStyle</key><string>automatic</string>
             <key>uploadSymbols</key><true/>
@@ -66,5 +66,12 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" > build/export.log 2>&1 \
             || { grep -iE 'error|invalid|fail|rejected|bundle|app record|ITMS' build/export.log | head -20 | sed 's/^/::error::/'; tail -n 40 build/export.log; exit 1; }
-          tail -n 25 build/export.log
-          grep -q 'Upload succeeded\|EXPORT SUCCEEDED' build/export.log || { echo '::error::Non risulta un invio riuscito: controlla il log'; exit 1; }
+          tail -n 15 build/export.log
+          IPA=$(ls build/export/*.ipa | head -1); echo "IPA: $IPA"
+          mkdir -p ~/.appstoreconnect/private_keys
+          cp "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" ~/.appstoreconnect/private_keys/
+          xcrun altool --upload-package "$IPA" --type ios --apple-id 6841934496 \
+            --bundle-id com.morelli.mozart --bundle-short-version-string 1.0 --bundle-version "${{ github.run_number }}" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > build/upload.log 2>&1 \
+            || { grep -v '^$' build/upload.log | head -15 | sed 's/^/::error::/'; exit 1; }
+          cat build/upload.log | tail -n 15

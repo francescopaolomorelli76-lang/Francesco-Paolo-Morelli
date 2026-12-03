@@ -13,7 +13,7 @@ Aggiornato al 20 novembre 2026. Ramo di lavoro: `claude/fervent-sagan-xuja93`.
   - `--ios mozart-ios/Web`: crea la versione offline per l'app, con le librerie prese da `leggio/vendor` e copiate in `lib/`.
   - L'ordine dei file JS è in `JS_ORDER`: store, icons, glyphs, app, anno, insert, audio, forscore, features, singers, lyrics, pron, uizoom, textbox, fix, finger, stable, extras, piano, clock, words, shapes, compose, tune, dups, info, native.
 - **App iOS nativa**: `mozart-ios/`.
-  - Progetto XcodeGen `project.yml`, bundle `com.morelli.mozart`, iOS 15.
+  - Progetto XcodeGen `project.yml`, bundle `com.morelli.mozart.LRL5GY5VG3` (allineato alla scheda App Store Connect), iOS 15.
   - Usa WKWebView con lo schema `mozart://localhost`.
   - `MidiBridge` gestisce CoreMIDI e il MIDI Bluetooth.
   - Il ponte JS si chiama `mozart` e accetta: fileBegin, fileChunk, fileShare, ocr (Vision), keepAwake, midiBluetooth.

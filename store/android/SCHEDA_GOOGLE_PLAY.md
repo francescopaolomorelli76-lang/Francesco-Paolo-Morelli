@@ -40,12 +40,23 @@ Acquisto unico: nessun abbonamento.
 - Immagine in evidenza 1024×500: `graphics/feature-graphic-1024x500.png`
 - Screenshot telefono (3): `screenshots-telefono/`
 - Screenshot tablet (5): `screenshots-tablet/`
-- Sono ricavati dagli screenshot di iPad/iPhone. Prima dell'invio conviene sostituirli con screenshot veri dal tablet Android (stessa schermata, più coerenti con lo store).
+- Sono ricavati dagli screenshot di iPad/iPhone: **vanno sostituiti con screenshot veri della versione Android** (scattati da Francesco sul tablet) prima dell'invio.
 
-## Sicurezza dei dati (modulo «Sicurezza dei dati»)
-- Raccoglie o condivide dati utente? **No** (gli spartiti, le annotazioni e le registrazioni restano sul dispositivo; nessun server di Mozart).
-- Dati criptati in transito: non applicabile. Richiesta di eliminazione dati: non applicabile (disinstallando l'app si cancella tutto).
-- Funzioni che usano Internet solo se le avvii tu (traduzione, schede dei compositori, GIF): il sito contattato riceve i normali dati tecnici della richiesta. Rispondere in modo coerente con l'informativa privacy.
+## Sicurezza dei dati (modulo «Sicurezza dei dati») — NON dichiarare «nessun dato raccolto»
+Verificato nel codice della versione Store (5 dic 2026): alcune funzioni inviano testo a servizi esterni, solo quando l'utente le avvia.
+- **Il testo scelto per la traduzione** → Google Traduttore (translate.googleapis.com, endpoint non ufficiale) e, in alternativa, MyMemory (api.mymemory.translated.net). Su Android non c'è traduzione sul dispositivo.
+- **La parola cercata per le GIF** (+ chiave GIPHY dell'utente) → api.giphy.com.
+- **Il nome del compositore** → it.wikipedia.org (nessun dato dell'utente).
+- **OCR (lettura del testo)**: l'immagine resta sul dispositivo, ma il programma e i dati delle lingue si scaricano da cdn.jsdelivr.net.
+- Tutto in HTTPS. Nessun server di FP Morelli riceve dati. Nessuna pubblicità, analisi, account.
+
+Come compilare (da confermare con la Console e da far approvare a Francesco):
+- «L'app raccoglie o condivide dati?» → **Sì**.
+- Tipi di dati: **Altri contenuti generati dall'utente** (testo inviato per la traduzione) e **Cronologia delle ricerche nell'app** (ricerca GIF). Facoltativi, solo se l'utente usa la funzione. Finalità: funzionalità dell'app.
+- Condivisione con terze parti: dichiararla in via prudenziale (Google, MyMemory, GIPHY). Se la Console permette l'esenzione «fornitore di servizi che tratta i dati per conto dello sviluppatore», valutare caso per caso.
+- Dati criptati in transito: **Sì**. Possibilità di richiedere l'eliminazione: i dati non sono conservati da noi (rimandare ai fornitori).
+- Aggiornare l'informativa privacy online con `PRIVACY_AGGIORNATA.md` **prima** di inviare.
+- Lo stesso vale per l'etichetta «Privacy dell'app» su App Store Connect, attualmente «Dati non raccolti»: va riveduta (si può modificare senza nuova versione).
 
 ## Autorizzazioni (da giustificare se richiesto)
 - **Microfono**: accordatore e registrazione delle prove.
@@ -61,6 +72,6 @@ Acquisto unico: nessun abbonamento.
 - **Account richiesto per usare l'app**: no.
 
 ## Prima del rilascio
-1. Aggiornare l'informativa privacy online con una riga per Android: l'elaborazione del testo sulle immagini avviene sul dispositivo e non c'è alcun server di Mozart (la riga attuale cita «Apple Vision», valida solo per iPad/iPhone).
-2. Test: la Console può richiedere un test chiuso con un numero minimo di tester per un periodo minimo prima della produzione per gli account personali nuovi; controllare i requisiti mostrati nella Console.
+1. Pubblicare la nuova informativa (`PRIVACY_AGGIORNATA.md`): quella online non elenca i servizi esterni, cita «Apple Vision» e una «Protezione schermate» rimossa dalla 1.0.
+2. Test: per un account personale nuovo, Google richiede un test chiuso con almeno **12 tester iscritti per 14 giorni consecutivi** prima di chiedere l'accesso alla produzione (controllare il requisito attuale nella Console). Servono quindi 12 persone con account Google che accettino l'invito.
 3. Caricare il `.aab` firmato (vedi `ISTRUZIONI_BOT_GOOGLE_PLAY.md`), compilare le sezioni, inviare in revisione.

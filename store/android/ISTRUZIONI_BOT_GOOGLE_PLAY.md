@@ -9,6 +9,12 @@ Responsabile: Francesco. Verifica del lavoro: Claude (in questa chat). Il bot op
 4. Dopo ogni fase riportare: cosa è stato fatto, cosa ha risposto la Console, eventuali errori **con il testo esatto**.
 5. Se un invio viene respinto, riportare il testo della motivazione, non rilanciare.
 
+## Note di verifica (5 dic)
+- Ramo di tutto il lavoro Android: `claude/mozart-android`. L'AAB firmato **non esiste ancora**: si genera in FASE 3 dopo i segreti.
+- Sicurezza dei dati: **non** dichiarare «nessun dato raccolto»; vedi `SCHEDA_GOOGLE_PLAY.md`.
+- Account personale nuovo: test chiuso con almeno 12 tester per 14 giorni prima della produzione.
+- Gli screenshot Android veri li scatta Francesco dal tablet.
+
 ## FASE 1 — Francesco (non delegabile)
 - Creare l'account su https://play.google.com/console (costo una tantum circa 25 $), verifica identità, profilo pagamenti/commerciante per le app a pagamento.
 - Dire al bot quando è pronto e che è già dentro la Console.

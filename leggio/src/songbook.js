@@ -27,6 +27,7 @@ const Songbook = {
     }catch(e){ busy(); toast('Non riesco a creare il Songbook: '+(e.message||e),3800); }
   },
 };
+//#STORE-CUT-START
 Object.assign(PopSong,{
   norm(t){ return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim(); },
   best(q,rs){ const qt=this.norm(q).split(' ').filter(w=>w.length>1); const sc=r=>{ const h=' '+this.norm(r.title+' '+r.artist)+' '; const ti=this.norm(r.title); return qt.filter(w=>h.includes(' '+w+' ')||h.includes(w)).length/Math.max(1,qt.length)+(ti===this.norm(q)?1:0)+(h.includes(this.norm(q))?.5:0); }; return rs.map((r,i)=>({r,s:sc(r)-i*.001})).sort((a,b)=>b.s-a.s)[0].r; },
@@ -55,3 +56,4 @@ Object.assign(PopSong,{
     row.insertAdjacentHTML('afterend',`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button class="goldBtn" id="ppAuto">${iconSvg('wand')}Cerca e importa nel Songbook</button></div><div class="hint" style="font-size:12.5px">Scrivi titolo e artista: Mozart cerca su Accordi e Spartiti, sceglie il brano giusto, lo importa e lo aggiunge al tuo Songbook. Se vuoi scegliere tu, usa “Cerca”.</div><div id="ppBook"></div>`);
     $('#ppAuto',m).onclick=()=>this.auto($('#ppQ',m).value,m);
     this.drawBook(m); }; })();
+//#STORE-CUT-END

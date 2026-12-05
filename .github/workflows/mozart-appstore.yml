@@ -1,46 +1,68 @@
-# Compila Mozart FIRMATA e la invia a TestFlight / App Store Connect (firma automatica con chiave API).
-# Segreti da inserire su GitHub (Settings → Secrets and variables → Actions):
-#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contenuto del file .p8 in base64), APPLE_TEAM_ID
-# Si avvia: Actions → "Mozart App Store" → Run workflow (dopo che il file è sul ramo principale),
-# oppure modificando store/apple/BUILD_TRIGGER.txt su questo ramo.
+# Unico tentativo Mozart 1.0 (3); sorgente fissato al commit di Claude.
 name: Mozart App Store
 on:
   push:
-    branches: [main, claude/fervent-sagan-xuja93]
-    paths: ['store/apple/BUILD_TRIGGER.txt']
-  workflow_dispatch:
+    branches: [mozart-build-3-once]
+    paths: ['.github/workflows/mozart-appstore.yml']
 concurrency:
   group: mozart-appstore
   cancel-in-progress: false
 jobs:
   appstore:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/mozart-build-3-once'
+    environment: mozart-build-3-once
+    permissions:
+      contents: read
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 30
     env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_KEY_ID: ${{ secrets.MOZART3_TEMP_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       TEAM: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: b452d7d11e0407867bc2ddf8dee9de6bbfedf6c2
+          persist-credentials: false
+      - name: Verifica commit esatto
+        run: test "$(git rev-parse HEAD)" = b452d7d11e0407867bc2ddf8dee9de6bbfedf6c2
       - name: Controllo segreti
+        env:
+          TEMP_KEY: ${{ secrets.MOZART3_TEMP_KEY_PEM }}
         run: |
           for v in ASC_KEY_ID ASC_ISSUER_ID TEAM; do [ -n "${!v}" ] || { echo "Manca il segreto per $v"; exit 1; }; done
-          [ -n "${{ secrets.ASC_KEY_P8 }}" ] || { echo "Manca ASC_KEY_P8"; exit 1; }
+          [ -n "$TEMP_KEY" ] || { echo "Manca MOZART3_TEMP_KEY_PEM"; exit 1; }
       - name: Chiave API
+        env:
+          TEMP_KEY: ${{ secrets.MOZART3_TEMP_KEY_PEM }}
         run: |
+          umask 077
           mkdir -p "$RUNNER_TEMP/keys"
-          echo "${{ secrets.ASC_KEY_P8 }}" | base64 --decode > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$TEMP_KEY" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
       - name: Contenuto dell'app
-        run: MOZART_STORE=1 python3 leggio/build.py --ios mozart-ios/Web
+        run: |
+          MOZART_STORE=1 python3 leggio/build.py --ios mozart-ios/Web
+          set +e
+          n=$(grep -cE 'accordiespartiti|Canto pop|Importa dal web' mozart-ios/Web/index.html)
+          rc=$?
+          set -e
+          if [ "$rc" -ne 1 ] || [ "$n" != 0 ]; then
+            echo "::error::trovate tracce di funzioni da siti esterni: controllo grep = $n (exit $rc)"
+            exit 1
+          fi
+          echo "Controllo Store: 0 corrispondenze"
       - name: XcodeGen
-        run: brew install xcodegen && cd mozart-ios && xcodegen generate
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cd mozart-ios
+          xcodegen generate
       - name: Archivio firmato
         run: |
           cd mozart-ios
           mkdir -p build
           xcodebuild -project Mozart.xcodeproj -scheme Mozart -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/Mozart.xcarchive \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="2" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="3" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
@@ -71,7 +93,7 @@ jobs:
           mkdir -p ~/.appstoreconnect/private_keys
           cp "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" ~/.appstoreconnect/private_keys/
           xcrun altool --upload-package "$IPA" --type ios --apple-id 6841934496 \
-            --bundle-id com.morelli.mozart.LRL5GY5VG3 --bundle-short-version-string 1.0 --bundle-version "2" \
+            --bundle-id com.morelli.mozart.LRL5GY5VG3 --bundle-short-version-string 1.0 --bundle-version "3" \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > build/upload.log 2>&1 \
             || { grep -v '^$' build/upload.log | head -15 | sed 's/^/::error::/'; exit 1; }
           cat build/upload.log | tail -n 15

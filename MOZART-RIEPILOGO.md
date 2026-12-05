@@ -218,3 +218,8 @@ Rifatto il 22 novembre guardando la guida di Sibelius 5 (nuova partitura in 5 pa
 - Scheda: prezzo 19,99 €, 174 paesi (non Cina continentale), 5 screenshot iPad 13" (reali) + 3 iPhone 6,9" (generati) in `store/apple/screenshots/`, privacy "Dati non raccolti", categorie Musica/Produttività, età 4+.
 - Segreti temporanei GitHub cancellati; chiave API Admin temporanea da revocare in App Store Connect (a cura di Francesco).
 - Da fare: attendere l'esito (24 h–3 gg); se respinta riportare il testo esatto a Francesco e Claude; se approvata, Francesco decide la pubblicazione. Poi: PR su `main`, link App Store nel sito e in `MOZART-MARKETING-KIT`, aggiornamento 1.0.1 (backup più sicuro: mostrare spartiti/MB e rifiutare file vuoti; problema del backup da 0 KB non spiegato), Android.
+
+## 1.0.1 (in preparazione, ramo `claude/mozart-1-0-1`, NON caricata)
+- Backup più sicuro: rifiuta la libreria vuota, costruisce il file a pezzi, mostra "N spartiti, X MB" e chiede di controllare il peso in File; segnala gli spartiti non inclusi.
+- Ripristino: avvisa se il file è vuoto (0 KB) o senza spartiti e mostra "Ripristinati N su M".
+- Provato nel browser (file vuoto, senza spartiti, backup vero su libreria vuota). Su iPad da provare. La versione/numero di build non è stata cambiata: va impostata al momento del caricamento (dopo l'esito della revisione 1.0).

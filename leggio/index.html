@@ -695,6 +695,13 @@ body:not(.immersive) #fsTimer{display:none}
 .ppRow input{width:22px;height:22px;flex:none;accent-color:var(--gold)}.ppBL{display:grid;gap:6px;margin:8px 0}
 .czL{max-height:56vh;overflow:auto;display:grid;gap:2px}.czRow{display:flex;align-items:center;gap:8px;cursor:pointer}.czX{flex:none;width:40px;height:40px;padding:0;display:grid;place-items:center}
 
+/* barra Annota spostabile */
+#annobar{top:var(--annoY,0px)}
+#annobar.moving{transition:none}
+#annoGrip{position:relative;z-index:2;height:22px;display:grid;place-items:center;cursor:ns-resize;touch-action:none;border-top:1px solid var(--line)}
+#annoGrip i{width:44px;height:5px;border-radius:3px;background:var(--gold);opacity:.75}
+#annobar:not(.open){top:0}
+
 </style>
 </head>
 <body>
@@ -7501,6 +7508,26 @@ showSearchPop=function(el){
 // riconoscimento automatico all'importazione e all'apertura (leggero: l'indice pronto non costa nulla)
 (function(){ const a0=addScore; addScore=async function(){ const sc=await a0.apply(this,arguments); try{ if(Canz.isMbuto(sc)){ Canz.built(sc); await DB.putScore(sc); setTimeout(()=>toast(`Canzoniere riconosciuto: ${sc.songs.length} canzoni. Cercale con la lente in alto`,4200),600); } }catch(e){} return sc; };
   const o0=openScore; openScore=async function(){ const r=await o0.apply(this,arguments); try{ const sc=ST.cur; if(sc&&!sc.songs&&!sc.noSongs&&sc.pages>=30) (window.requestIdleCallback||setTimeout)(()=>Canz.attach(sc,true),{timeout:4000}); }catch(e){} return r; }; })();
+
+/* Barra Annota trascinabile: maniglia sul bordo, la barra si sposta in verticale dove serve. Doppio tocco = torna in alto. */
+(function(){
+  const bar=document.getElementById('annobar'); if(!bar) return;
+  const KEY='mozart.annoY';
+  const grip=document.createElement('div'); grip.id='annoGrip'; grip.title='Trascina per spostare la barra (doppio tocco: in alto)'; grip.setAttribute('aria-label','Sposta la barra strumenti');
+  grip.innerHTML='<i></i>'; bar.appendChild(grip);
+  const maxY=()=>Math.max(0,innerHeight-bar.offsetHeight);
+  const set=(y)=>{ y=Math.min(Math.max(0,y),maxY()); bar.style.setProperty('--annoY',y+'px'); return y; };
+  const save=(y)=>{ try{ localStorage.setItem(KEY,String(Math.round(y))); }catch(e){} };
+  try{ const v=parseFloat(localStorage.getItem(KEY)); if(v>0) set(v); }catch(e){}
+  addEventListener('resize',()=>{ const y=parseFloat(bar.style.getPropertyValue('--annoY'))||0; set(y); });
+  let sy=0,y0=0,drag=false,last=0;
+  grip.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); drag=true; sy=e.clientY; y0=parseFloat(bar.style.getPropertyValue('--annoY'))||0; grip.setPointerCapture(e.pointerId); bar.classList.add('moving');
+    const t=Date.now(); if(t-last<600){ save(set(0)); } last=t; });
+  grip.addEventListener('dblclick',()=>save(set(0)));
+  grip.addEventListener('pointermove',e=>{ if(drag) set(y0+e.clientY-sy); });
+  const end=()=>{ if(!drag) return; drag=false; bar.classList.remove('moving'); save(parseFloat(bar.style.getPropertyValue('--annoY'))||0); };
+  grip.addEventListener('pointerup',end); grip.addEventListener('pointercancel',end);
+})();
 
 // ============ Versione App Store ============
 // Il codice delle funzioni che prelevano contenuti da siti terzi NON viene incluso: lo toglie build.py con MOZART_STORE=1

@@ -579,6 +579,8 @@ function showSettings(){
     <div class="eyebrow" style="margin-top:6px">Barra di Annota</div>
     <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.5)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.5)*100)}" style="--v:${((s.annoBarA??.5)*100-30)/70*100}%"></div>
     ${switchRow('setLbl','Nome sotto ogni icona',s.annoLabels!==false,'Così le funzioni si capiscono al volo.')}
+    ${switchRow('setMv','Barre spostabili e rimpicciolibili',s.annoMove!==false,'Trascina la maniglia dorata per spostarle (anche ai lati); dopo lo spostamento si allineano senza sovrapporsi. Spento: restano ferme in alto.')}
+    <div class="toolRow" style="width:100%"><span style="flex:1"><b>Rimetti le barre al loro posto</b></span><button class="ghostBtn" id="setMvReset">Ripristina</button></div>
     ${switchRow('setGuide','Spiega i pulsanti quando apri Annota',s.annoGuide!==false,'Compare le prime volte; il punto interrogativo nella barra la richiama sempre.')}
     <div class="sl"><span>Durata della pressione sui bordi<em id="lpv">${s.longPress} ms</em></span><input type="range" id="setLp" min="250" max="1000" step="50" value="${s.longPress}" style="--v:${(s.longPress-250)/7.5}%"></div>
     <div class="hint">Tieni premuto sul <b>bordo alto</b> per la barra superiore, sul <b>bordo basso</b> per le pagine, a <b>sinistra</b> per la libreria e a <b>destra</b> per gli attrezzi.</div>`,
@@ -589,7 +591,7 @@ function showSettings(){
   $('#setTurn').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;s.turnAnim=k!=='none';if(k!=='none')s.turnStyle=k;saveSettings();$$('#setTurn button').forEach(x=>x.classList.toggle('on',x===b))};
   $('#setFs').onclick=()=>{closeLayers();FS.toggle()}; tg('setNight','night',()=>document.body.classList.toggle('night',s.night)); tg('setZones','tapZones');
   const ab=$('#setAb'); ab.oninput=()=>{ s.annoBarA=+ab.value/100; $('#abv').textContent=ab.value+'%'; ab.style.setProperty('--v',(ab.value-30)/70*100+'%'); saveSettings(); try{ Anno.labelBar(); }catch(e){} };
-  s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide');
+  s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide'); s.annoMove=s.annoMove!==false; tg('setMv','annoMove',()=>{ try{ AnnoBars.refresh(); }catch(e){} }); $('#setMvReset').onclick=()=>{ try{ AnnoBars.reset(); toast('Barre rimesse al loro posto'); }catch(e){} };
   $('#setDiag').onclick=()=>Diag.open();
   const lp=$('#setLp'); lp.oninput=()=>{s.longPress=+lp.value;$('#lpv').textContent=lp.value+' ms';lp.style.setProperty('--v',((lp.value-250)/7.5)+'%');saveSettings()};
   m2.querySelector('[data-ok]').onclick=closeLayers;

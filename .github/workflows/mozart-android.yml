@@ -6,6 +6,8 @@ on:
     branches: [claude/mozart-android]
     paths: ['mozart-android/**', 'leggio/**', '.github/workflows/mozart-android.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 concurrency:
   group: mozart-android
   cancel-in-progress: true
@@ -35,3 +37,14 @@ jobs:
           name: Mozart-Android-apk
           path: mozart-android/app/build/outputs/apk/debug/*.apk
           retention-days: 30
+      # Link fisso, scaricabile dal tablet senza accedere a GitHub:
+      # https://github.com/francescopaolomorelli76-lang/Francesco-Paolo-Morelli/releases/download/android-latest/Mozart.apk
+      - name: Pubblica Mozart.apk (link di download)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mozart-android/app/build/outputs/apk/debug/app-debug.apk Mozart.apk
+          gh release delete android-latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create android-latest Mozart.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Mozart Android (prova)" \
+            --notes "APK di prova dell'ultimo commit (${GITHUB_SHA::7}). Versione di test, non ancora su Google Play."

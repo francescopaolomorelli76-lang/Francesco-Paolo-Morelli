@@ -1,35 +1,37 @@
-# Compila Mozart FIRMATA e la invia a TestFlight / App Store Connect (firma automatica con chiave API).
-# Segreti da inserire su GitHub (Settings → Secrets and variables → Actions):
-#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contenuto del file .p8 in base64), APPLE_TEAM_ID
-# Si avvia: Actions → "Mozart App Store" → Run workflow (dopo che il file è sul ramo principale),
-# oppure modificando store/apple/BUILD_TRIGGER.txt su questo ramo.
+# Tentativo manuale isolato per Mozart 1.0 (2).
 name: Mozart App Store
 on:
-  push:
-    branches: [main, claude/fervent-sagan-xuja93]
-    paths: ['store/apple/BUILD_TRIGGER.txt']
   workflow_dispatch:
 concurrency:
   group: mozart-appstore
   cancel-in-progress: false
 jobs:
   appstore:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/mozart-build-2-once'
+    environment: mozart-build-2-once
+    permissions:
+      contents: read
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_KEY_ID: ${{ secrets.MOZART_TEMP_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       TEAM: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - uses: actions/checkout@v4
       - name: Controllo segreti
+        env:
+          TEMP_KEY: ${{ secrets.MOZART_TEMP_KEY_PEM }}
         run: |
           for v in ASC_KEY_ID ASC_ISSUER_ID TEAM; do [ -n "${!v}" ] || { echo "Manca il segreto per $v"; exit 1; }; done
-          [ -n "${{ secrets.ASC_KEY_P8 }}" ] || { echo "Manca ASC_KEY_P8"; exit 1; }
+          [ -n "$TEMP_KEY" ] || { echo "Manca MOZART_TEMP_KEY_PEM"; exit 1; }
       - name: Chiave API
+        env:
+          TEMP_KEY: ${{ secrets.MOZART_TEMP_KEY_PEM }}
         run: |
+          umask 077
           mkdir -p "$RUNNER_TEMP/keys"
-          echo "${{ secrets.ASC_KEY_P8 }}" | base64 --decode > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$TEMP_KEY" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
       - name: Contenuto dell'app
         run: MOZART_STORE=1 python3 leggio/build.py --ios mozart-ios/Web
       - name: XcodeGen

@@ -1,0 +1,37 @@
+# Compila Mozart per Android (APK di prova, senza firma) su un computer Linux di GitHub.
+# Si avvia con un push sul ramo claude/mozart-android oppure da Actions → "Mozart Android" → Run workflow.
+name: Mozart Android
+on:
+  push:
+    branches: [claude/mozart-android]
+    paths: ['mozart-android/**', 'leggio/**', '.github/workflows/mozart-android.yml']
+  workflow_dispatch:
+concurrency:
+  group: mozart-android
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Compila APK di prova
+        run: |
+          gradle -p mozart-android assembleDebug --stacktrace > android.log 2>&1 || {
+            grep -E 'error:|e: |FAILED|What went wrong' -A3 android.log | head -40 | sed 's/^/::error::/'
+            tail -n 40 android.log
+            exit 1
+          }
+      - name: Esito
+        run: |
+          tail -n 5 android.log
+          ls -lh mozart-android/app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mozart-Android-apk
+          path: mozart-android/app/build/outputs/apk/debug/*.apk
+          retention-days: 30

@@ -1,6 +1,9 @@
 # Cronologia versioni
 
-## 1.0 (build 2) — in preparazione
+## 1.0 (build 3) — in preparazione
+- Tolta la protezione delle schermate: bloccava ancora i tocchi sul tutorial.
+
+## 1.0 (build 2) — TestFlight
 - Correzione: il blocco screenshot non disattiva più i tocchi (l'app si fermava sul tutorial).
 
 ## 1.0 (build 1) — TestFlight, tester interni

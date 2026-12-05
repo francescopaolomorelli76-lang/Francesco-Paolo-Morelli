@@ -20,10 +20,10 @@ Legenda: **Operativa** = realizzata e provata nella versione web/test dell'app. 
 
 ## Da confermare su dispositivo (in prova in TestFlight)
 - App iPad/iPhone (build 1.0 (1) installata dai tester interni; la build 1.0 (2) corregge un blocco dei tocchi al tutorial).
-- Protezione delle schermate (screenshot e registrazione schermo oscurati): disattivabile in Impostazioni; nessun blocco assoluto garantito.
 - Scansione documenti e riconoscimento testo nativi iOS, tastiere MIDI.
 
 ## Ancora in sviluppo (non promettere date)
+- Protezione delle schermate (screenshot oscurati): tolta dalla build 1.0 (3) perché bloccava i tocchi; da ripensare in modo sicuro.
 - Versione Android (progetto non ancora creato).
 - Brani e canzoniere da siti esterni e "Importa dal web": non nella versione App Store; potranno tornare solo con permesso dei siti.
 - Funzioni di sblocco/condivisione a premio (Mozart76): rimandate al sito web.

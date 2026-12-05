@@ -575,7 +575,7 @@ function showSettings(){
     ${switchRow('setNight','Modalità notte',s.night,'Pagina scura e note chiare, per il palco buio.')}
     ${switchRow('setZones','Tocca ai lati per girare pagina',s.tapZones,'Sinistra: indietro · destra: avanti · centro: barre.')}
     <div class="field"><label>Dimensione di pannelli e finestre (anche pizzicando con due dita)</label><div class="seg" id="setUiz">${[[.8,'Piccola'],[1,'Normale'],[1.2,'Grande'],[1.45,'Molto grande']].map(([v,l])=>`<button data-z="${v}" class="${Math.abs((s.uiz||1)-v)<.04?'on':''}">${l}</button>`).join('')}</div></div>
-    ${window.MozartNative&&MozartNative.setSecure?switchRow('setSecure','Proteggi le schermate',true,'Blocca screenshot e registrazione dello schermo: nelle immagini Mozart appare nero.'):''}
+    ${false&&window.MozartNative&&MozartNative.setSecure?switchRow('setSecure','Proteggi le schermate',true,'Blocca screenshot e registrazione dello schermo: nelle immagini Mozart appare nero.'):''}
     <div class="toolRow" style="width:100%"><span style="flex:1"><b>Registro diagnostico</b><br><small style="color:var(--muted)">Errori registrati su questo dispositivo, da inviare solo se vuoi</small></span><button class="ghostBtn" id="setDiag">Apri</button></div>
     <div class="eyebrow" style="margin-top:6px">Barra di Annota</div>
     <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.86)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.86)*100)}" style="--v:${((s.annoBarA??.86)*100-30)/70*100}%"></div>

@@ -12,10 +12,9 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
     private var loaded = false
     private var uploads: [String: (name: String, data: Data)] = [:]
     private var midi: MidiBridge?
-    private var host: SecureHost?
     private let cover = UIView()
     static let secureKey = "mozart.secure"
-    private var secureOn: Bool { UserDefaults.standard.object(forKey: Self.secureKey) as? Bool ?? true }
+    private var secureOn: Bool { UserDefaults.standard.object(forKey: Self.secureKey) as? Bool ?? false }
     fileprivate var scanReply: ((Any?, String?) -> Void)?
 
     override var prefersStatusBarHidden: Bool { true }
@@ -44,20 +43,11 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         webView.scrollView.maximumZoomScale = 1
         webView.allowsLinkPreview = false
         if #available(iOS 16.4, *) { webView.isInspectable = true }
-        let h = SecureHost()
-        h.content.addSubview(webView)
-        webView.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            webView.topAnchor.constraint(equalTo: h.content.topAnchor), webView.bottomAnchor.constraint(equalTo: h.content.bottomAnchor),
-            webView.leadingAnchor.constraint(equalTo: h.content.leadingAnchor), webView.trailingAnchor.constraint(equalTo: h.content.trailingAnchor)])
-        h.secure = secureOn
-        host = h
-        view = h
+        view = webView
     }
 
     // MARK: protezione schermate (screenshot e registrazione)
     private func applySecure() {
-        host?.secure = secureOn
         cover.isHidden = !(secureOn && UIScreen.main.isCaptured)
     }
     @objc private func captureChanged() { applySecure() }

@@ -282,7 +282,7 @@ const ANNO_HELP=[['hand','Dito','Tocca un testo per cambiarlo, spostarlo o ingra
   ['lasso','Lazo','Seleziona e sposta. Sul testo: modifica, traslittera, traduci, evidenzia.'],['text','Testo','Scrivi con la tastiera dove tocchi.'],['voice','Sillabe','Scrivi le sillabe sotto le note o copia il testo stampato.'],
   ['book','Pronuncia','Legge i versi stampati e scrive pronuncia e traduzione per ogni voce.'],['eye','Parola','Tocca una parola stampata: vedi pronuncia e traduzione, senza scrivere.'],['piano','Accordi','Accordi italiani e inglesi della tonalità e tempo metronomico (semiminima = 90).'],
   ['eraser','Gomma','Cancella i tuoi segni.'],['trash','Pulisci','Cancella il livello della pagina (si può annullare).'],['image','GIF','Aggiungi GIF animate.'],['layers','Livelli','Un livello per il direttore e uno per te: si nascondono a piacere.']];
-Anno.labelBar=function(){ const bar=$('#annobar'); if(!bar) return; const s=ST.settings; document.documentElement.style.setProperty('--annoA',String(s.annoBarA??.86));
+Anno.labelBar=function(){ const bar=$('#annobar'); if(!bar) return; const s=ST.settings; document.documentElement.style.setProperty('--annoA',String(s.annoBarA??.5));
   bar.classList.toggle('lbl',s.annoLabels!==false); $$('.atool',bar).forEach(b=>{ const l=ANNO_LBL[b.dataset.t]; if(l) b.dataset.lbl=l; }); };
 Anno.guide=function(){ closeLayers();
   const m=modal('Cosa fa ogni pulsante',`<div class="hint" style="margin-bottom:10px">I <b>pennelli</b> sono a sinistra (penne, evidenziatore giallo fluo, bianchetto): tocca un pennello per sceglierlo, toccalo ancora per cambiare colore e spessore. Gli <b>strumenti</b> sono a destra:</div>

@@ -25,11 +25,20 @@ jobs:
       - name: Controllo segreti
         run: |
           for v in ASC_KEY_ID ASC_ISSUER_ID TEAM; do [ -n "${!v}" ] || { echo "Manca il segreto per $v"; exit 1; }; done
-          [ -n "${{ secrets.ASC_KEY_P8 }}" ] || { echo "Manca ASC_KEY_P8"; exit 1; }
+          [ -n "$P8" ] || { echo "Manca ASC_KEY_P8"; exit 1; }
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
       - name: Chiave API
+        # il segreto può essere il testo del file .p8 (con BEGIN/END PRIVATE KEY) oppure il suo base64
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          echo "${{ secrets.ASC_KEY_P8 }}" | base64 --decode > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/keys/raw.txt"
+          if grep -q "BEGIN PRIVATE KEY" "$RUNNER_TEMP/keys/raw.txt"; then cp "$RUNNER_TEMP/keys/raw.txt" "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          else base64 --decode < "$RUNNER_TEMP/keys/raw.txt" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"; fi
+          rm -f "$RUNNER_TEMP/keys/raw.txt"
+          grep -q "BEGIN PRIVATE KEY" "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" || { echo "::error::ASC_KEY_P8 non è una chiave .p8 valida"; exit 1; }
       - name: Contenuto dell'app
         run: MOZART_STORE=1 python3 leggio/build.py --ios mozart-ios/Web
       - name: XcodeGen
@@ -40,7 +49,7 @@ jobs:
           mkdir -p build
           xcodebuild -project Mozart.xcodeproj -scheme Mozart -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/Mozart.xcarchive \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="2" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="4" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
@@ -71,7 +80,7 @@ jobs:
           mkdir -p ~/.appstoreconnect/private_keys
           cp "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" ~/.appstoreconnect/private_keys/
           xcrun altool --upload-package "$IPA" --type ios --apple-id 6841934496 \
-            --bundle-id com.morelli.mozart.LRL5GY5VG3 --bundle-short-version-string 1.0 --bundle-version "2" \
+            --bundle-id com.morelli.mozart.LRL5GY5VG3 --bundle-short-version-string 1.0 --bundle-version "4" \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > build/upload.log 2>&1 \
             || { grep -v '^$' build/upload.log | head -15 | sed 's/^/::error::/'; exit 1; }
           cat build/upload.log | tail -n 15

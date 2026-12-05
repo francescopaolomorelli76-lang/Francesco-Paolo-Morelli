@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Contenuto dell'app (Mozart offline)
-        run: python3 leggio/build.py --ios mozart-ios/Web
+        run: MOZART_STORE=1 python3 leggio/build.py --ios mozart-ios/Web
 
       - name: XcodeGen
         run: |
@@ -58,6 +58,7 @@ jobs:
       # Link fisso, scaricabile da browser/iPad senza accedere a GitHub:
       # https://github.com/francescopaolomorelli76-lang/Francesco-Paolo-Morelli/releases/download/ipa-latest/Mozart.ipa
       - name: Pubblica Mozart.ipa (link di download)
+        if: github.ref == 'refs/heads/claude/fervent-sagan-xuja93'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

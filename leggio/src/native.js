@@ -19,7 +19,7 @@
     };
     window.shareFile = async (blob,name)=>{ try{ await MozartNative.shareBlob(blob,name); return true; }catch(e){ toast('Condivisione non riuscita'); return false; } };
     window.offerDownload = (blob,name)=>{ MozartNative.shareBlob(blob,name).catch(()=>toast('Salvataggio non riuscito')); };
-    document.documentElement.classList.add('in-app');
+    document.documentElement.classList.add('in-app'); document.documentElement.classList.add('android');
     return;
   }
   const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.mozart;

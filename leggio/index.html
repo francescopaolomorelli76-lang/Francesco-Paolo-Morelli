@@ -719,6 +719,7 @@ body:not(.immersive) #fsTimer{display:none}
 .v>.pGrip{width:100%;flex-direction:row}.v>.pGrip .pB{width:84px}.v>.pGrip .pB button{height:100%;border-top:0}.v>.pGrip .pB .pSz{border-left:1px solid var(--line)}
 #annoTools .presetScroll,#annoTools .toolFixed{touch-action:pan-x pan-y}
 .v>.pGrip .pB .pSz{width:auto}.v>.pGrip .pB button{flex:1}
+html.android [data-act="midi"]{display:none!important}
 
 </style>
 </head>
@@ -7656,7 +7657,7 @@ if(window.MOZART_STORE) document.body.classList.add('store');
     };
     window.shareFile = async (blob,name)=>{ try{ await MozartNative.shareBlob(blob,name); return true; }catch(e){ toast('Condivisione non riuscita'); return false; } };
     window.offerDownload = (blob,name)=>{ MozartNative.shareBlob(blob,name).catch(()=>toast('Salvataggio non riuscito')); };
-    document.documentElement.classList.add('in-app');
+    document.documentElement.classList.add('in-app'); document.documentElement.classList.add('android');
     return;
   }
   const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.mozart;

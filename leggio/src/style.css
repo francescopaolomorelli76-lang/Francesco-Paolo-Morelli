@@ -699,3 +699,4 @@ body:not(.immersive) #fsTimer{display:none}
 .v>.pGrip{width:100%;flex-direction:row}.v>.pGrip .pB{width:84px}.v>.pGrip .pB button{height:100%;border-top:0}.v>.pGrip .pB .pSz{border-left:1px solid var(--line)}
 #annoTools .presetScroll,#annoTools .toolFixed{touch-action:pan-x pan-y}
 .v>.pGrip .pB .pSz{width:auto}.v>.pGrip .pB button{flex:1}
+html.android [data-act="midi"]{display:none!important}

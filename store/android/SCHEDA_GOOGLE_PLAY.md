@@ -3,7 +3,7 @@ Titolare: FP Morelli — Web Design Tech · Pacchetto: `com.morelli.mozart` · V
 
 ## Dati principali
 - **Nome app** (max 30): Mozart Leggio FPM
-- **Descrizione breve** (max 80, 82): Il leggio digitale per cantanti, cori e musicisti: spartiti PDF, note e pronuncia.
+- **Descrizione breve** (max 80, 79): Leggio digitale per cantanti, cori e musicisti: spartiti PDF, note e pronuncia.
 - **Categoria**: Musica e audio (in alternativa: Produttività)
 - **Tipo**: App a pagamento, **19,99 €** una sola volta (nessun acquisto in-app, nessuna pubblicità). Attenzione: su Google Play un'app a pagamento non può diventare gratuita in seguito; serve un profilo pagamenti/commerciante nella Console.
 - **E-mail di contatto**: fpm@fpmwebdesigntech.it

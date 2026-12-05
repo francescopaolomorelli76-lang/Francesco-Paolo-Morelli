@@ -212,3 +212,9 @@ Rifatto il 22 novembre guardando la guida di Sibelius 5 (nuova partitura in 5 pa
 - Versione 1.0, build 3 in `mozart-ios/project.yml`. `BUILD_TRIGGER.txt` non toccato. Da provare su iPad in TestFlight (aggiornamento dalla build 2 e installazione pulita).
 
 - Build 1.0 (4): "Prima e dopo" (Migliora pagina) — il riquadro dei bordi si rimisura da solo (ResizeObserver, rotazione, pannello) e usa misure di layout; prima restava sulla misura vecchia e le maniglie non erano sopra gli angoli della pagina, quindi il dito non le trovava.
+
+## STATO App Store (5 dic 2026, ore 19:11 italiane)
+- **Mozart 1.0 build 4 inviata in revisione Apple** (rilascio manuale dopo l'approvazione). Codice: ramo `claude/mozart-1-0-3` (non ancora unito a `main`; il ramo predefinito del repository è `claude/offline-translation-app-32rsjv`).
+- Scheda: prezzo 19,99 €, 174 paesi (non Cina continentale), 5 screenshot iPad 13" (reali) + 3 iPhone 6,9" (generati) in `store/apple/screenshots/`, privacy "Dati non raccolti", categorie Musica/Produttività, età 4+.
+- Segreti temporanei GitHub cancellati; chiave API Admin temporanea da revocare in App Store Connect (a cura di Francesco).
+- Da fare: attendere l'esito (24 h–3 gg); se respinta riportare il testo esatto a Francesco e Claude; se approvata, Francesco decide la pubblicazione. Poi: PR su `main`, link App Store nel sito e in `MOZART-MARKETING-KIT`, aggiornamento 1.0.1 (backup più sicuro: mostrare spartiti/MB e rifiutare file vuoti; problema del backup da 0 KB non spiegato), Android.

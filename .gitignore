@@ -49,3 +49,7 @@ app.*.map.json
 
 # Modello vocale scaricato durante la compilazione (vedi scripts/fetch_models.sh)
 assets/models/*.bin
+# Chiavi di firma Android: mai nel repository
+*.jks
+*.keystore
+mozart-upload-key*

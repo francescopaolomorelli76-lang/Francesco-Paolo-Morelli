@@ -5,16 +5,29 @@ plugins {
 
 android {
     namespace = "com.morelli.mozart"
-    compileSdk = 34
+    compileSdk = 35
     defaultConfig {
         applicationId = "com.morelli.mozart"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 1
+        targetSdk = 35
+        versionCode = (System.getenv("MOZART_VERSION_CODE") ?: "1").toInt()
         versionName = "1.0"
     }
+    // Firma di caricamento per Google Play: i dati arrivano solo da variabili d'ambiente (segreti di GitHub), mai dal repository.
+    val ksPath = System.getenv("MOZART_KEYSTORE")
+    signingConfigs {
+        if (ksPath != null && file(ksPath).exists()) create("upload") {
+            storeFile = file(ksPath)
+            storePassword = System.getenv("MOZART_KS_PASSWORD")
+            keyAlias = System.getenv("MOZART_KEY_ALIAS")
+            keyPassword = System.getenv("MOZART_KEY_PASSWORD")
+        }
+    }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

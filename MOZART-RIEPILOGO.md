@@ -223,3 +223,8 @@ Rifatto il 22 novembre guardando la guida di Sibelius 5 (nuova partitura in 5 pa
 - Backup più sicuro: rifiuta la libreria vuota, costruisce il file a pezzi, mostra "N spartiti, X MB" e chiede di controllare il peso in File; segnala gli spartiti non inclusi.
 - Ripristino: avvisa se il file è vuoto (0 KB) o senza spartiti e mostra "Ripristinati N su M".
 - Provato nel browser (file vuoto, senza spartiti, backup vero su libreria vuota). Su iPad da provare. La versione/numero di build non è stata cambiata: va impostata al momento del caricamento (dopo l'esito della revisione 1.0).
+
+## Android (ramo `claude/mozart-android`, base del progetto)
+- `mozart-android/`: WebView con la versione Store (stessa web-app di iOS, `MOZART_STORE=1`), servita da https://appassets.androidplatform.net/; ponte `MozartAndroid` (file, schermo acceso, e-mail), microfono/fotocamera con permessi; ID pacchetto `com.morelli.mozart`.
+- Compilazione di prova su GitHub (workflow "Mozart Android", corsa 47553446371): APK di prova riuscito. **Mai provato su un dispositivo Android.**
+- Mancano: prova su dispositivo, scansione/OCR nativi, MIDI Bluetooth, firma di rilascio (AAB) e scheda Google Play.

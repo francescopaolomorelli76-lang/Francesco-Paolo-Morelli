@@ -664,10 +664,10 @@ body.topOn #miniClock{opacity:0;pointer-events:none}
 body:not(.immersive) #fsTimer{display:none}
 
 /* barra di Annota: nome sotto le icone e guida */
-#annobar.lbl .atool{display:grid;grid-template-rows:auto auto;align-content:center;justify-items:center;gap:3px}
-#annobar.lbl .atool::after{content:attr(data-lbl);font-size:9.5px;font-weight:600;letter-spacing:.01em;line-height:1;color:var(--text);opacity:.9;white-space:nowrap}
-#annobar.lbl .toolFixed .atool{height:60px!important;width:54px!important}
-#annobar .atool{color:var(--gold-hi)}
+#annobar.lbl .atool,#annobar.lbl+#annoTools .atool{display:grid;grid-template-rows:auto auto;align-content:center;justify-items:center;gap:3px}
+#annobar.lbl .atool::after,#annobar.lbl+#annoTools .atool::after{content:attr(data-lbl);font-size:9.5px;font-weight:600;letter-spacing:.01em;line-height:1;color:var(--text);opacity:.9;white-space:nowrap}
+#annobar.lbl .toolFixed .atool,#annobar.lbl+#annoTools .toolFixed .atool{height:60px!important;width:54px!important}
+#annobar .atool,#annoTools .atool{color:var(--gold-hi)}
 .guideGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}@media(max-width:620px){.guideGrid{grid-template-columns:1fr}}
 .gRow{display:flex;gap:12px;align-items:flex-start}.gRow b{font-size:15px}.gRow p{margin:2px 0 0;color:var(--muted);font-size:13.5px;line-height:1.35}
 .gIc{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(214,168,78,.14);color:var(--gold-hi)}.gIc svg{width:22px;height:22px}
@@ -675,9 +675,17 @@ body:not(.immersive) #fsTimer{display:none}
 .ppRow input{width:22px;height:22px;flex:none;accent-color:var(--gold)}.ppBL{display:grid;gap:6px;margin:8px 0}
 .czL{max-height:56vh;overflow:auto;display:grid;gap:2px}.czRow{display:flex;align-items:center;gap:8px;cursor:pointer}.czX{flex:none;width:40px;height:40px;padding:0;display:grid;place-items:center}
 
-/* barra Annota spostabile */
-#annobar{top:var(--annoY,0px)}
-#annobar.moving{transition:none}
-#annoGrip{position:relative;z-index:2;height:30px;background:rgba(214,168,78,.14);display:grid;place-items:center;cursor:ns-resize;touch-action:none;border-top:1px solid var(--line)}
-#annoGrip i{width:84px;height:8px;border-radius:4px;background:var(--gold-hi);opacity:1;box-shadow:0 0 8px rgba(214,168,78,.7)}
-#annobar:not(.open){top:0}
+
+/* Annota: due barre separate (pennelli / funzioni), semitrasparenti e spostabili, anche ai lati */
+#annobar:not(.open)+#annoTools{display:none!important}
+#annobar.open+#annoTools{display:contents!important}
+#annoTools .presetScroll,#annoTools .toolFixed{position:fixed!important;z-index:26;left:var(--px,6px);top:var(--py,60px);right:auto;flex:none!important;width:auto!important;height:auto!important;min-width:0!important;
+  background:rgba(14,12,9,var(--annoA,.5));-webkit-backdrop-filter:blur(8px) saturate(1.3);backdrop-filter:blur(8px) saturate(1.3);border:1px solid var(--line)!important;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.35);
+  max-width:calc(100vw - var(--px,6px) - 8px);overflow-x:auto;overflow-y:hidden;align-items:center}
+#annoTools .toolFixed{justify-content:flex-start}
+#annoTools .presetScroll.r,#annoTools .toolFixed.r{left:auto;right:6px;max-width:calc(100vw - 14px)}
+#annoTools .presetScroll.v,#annoTools .toolFixed.v{flex-direction:column;overflow-x:hidden;overflow-y:auto;max-width:none;max-height:calc(100vh - var(--py,60px) - 8px)}
+#annoTools .toolFixed.v{border-left:1px solid var(--line)!important}
+.pGrip{flex:none;position:sticky;left:0;top:0;z-index:2;display:grid;place-items:center;width:22px;height:54px;cursor:grab;touch-action:none;background:rgba(214,168,78,.18);border-radius:15px 0 0 15px}
+.pGrip i{width:6px;height:30px;border-radius:3px;background:var(--gold-hi);box-shadow:0 0 6px rgba(214,168,78,.7)}
+.v>.pGrip{width:100%;height:22px;border-radius:15px 15px 0 0}.v>.pGrip i{width:30px;height:6px}

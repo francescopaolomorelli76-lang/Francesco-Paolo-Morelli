@@ -1,13 +1,15 @@
-# Tentativo manuale isolato per Mozart 1.0 (2).
+# Singolo tentativo Mozart 1.0 (2), attivato da questo commit sul ramo isolato.
 name: Mozart App Store
 on:
-  workflow_dispatch:
+  push:
+    branches: [mozart-build-2-once]
+    paths: ['.github/workflows/mozart-appstore.yml']
 concurrency:
   group: mozart-appstore
   cancel-in-progress: false
 jobs:
   appstore:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/mozart-build-2-once'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/mozart-build-2-once'
     environment: mozart-build-2-once
     permissions:
       contents: read

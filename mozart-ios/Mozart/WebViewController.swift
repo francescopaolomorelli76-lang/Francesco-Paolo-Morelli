@@ -206,7 +206,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         case "getSecure":
             replyHandler(secureOn, nil)
         case "mail":
-            let to = (body["to"] as? String) ?? "fpm@fpmwebdesignertech.it"
+            let to = (body["to"] as? String) ?? "fpm@fpmwebdesigntech.it"
             let subject = (body["subject"] as? String) ?? "Mozart"
             let text = (body["body"] as? String) ?? ""
             if MFMailComposeViewController.canSendMail() {

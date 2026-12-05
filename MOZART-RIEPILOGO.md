@@ -210,3 +210,5 @@ Rifatto il 22 novembre guardando la guida di Sibelius 5 (nuova partitura in 5 pa
 - Eliminati `SecureHost.swift`, il pannello nero, gli osservatori di cattura e i comandi `setSecure/getSecure` (nativi e JS); il vecchio valore `mozart.secure` viene cancellato all'avvio. La causa del blocco dei tocchi sul tutorial era il campo "sicuro" con i tocchi disattivati.
 - `MOZART_STORE=1` toglie dal pacchetto (non nasconde) Importa dal web, Canto pop e la ricerca canzoni da siti: blocchi `//#STORE-CUT-START/END` e pulsanti `data-m|act|src|s="web|pop"` tolti in `build.py`, che si ferma se restano tracce; `store_stub.js` sostituisce `WebImport`/`PopSong` con segnaposto senza rete. La versione web è invariata.
 - Versione 1.0, build 3 in `mozart-ios/project.yml`. `BUILD_TRIGGER.txt` non toccato. Da provare su iPad in TestFlight (aggiornamento dalla build 2 e installazione pulita).
+
+- Build 1.0 (4): "Prima e dopo" (Migliora pagina) — il riquadro dei bordi si rimisura da solo (ResizeObserver, rotazione, pannello) e usa misure di layout; prima restava sulla misura vecchia e le maniglie non erano sopra gli angoli della pagina, quindi il dito non le trovava.

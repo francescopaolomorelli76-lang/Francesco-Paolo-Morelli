@@ -4392,7 +4392,8 @@ Fix.preview=async function(scopeAll,f0){
   };
   const overlay=()=>{
     if(view==='result'){ ov.innerHTML=''; return; }
-    const sr=stg.getBoundingClientRect(), cr=C.getBoundingClientRect(); offx=cr.left-sr.left; offy=cr.top-sr.top; const w=cr.width,h=cr.height;
+    // misure in pixel di layout (non cambiano con l'animazione d'apertura né con lo zoom): il riquadro resta sempre sopra la pagina
+    const sr={width:stg.clientWidth,height:stg.clientHeight}; const w=parseFloat(C.style.width)||C.clientWidth, h=parseFloat(C.style.height)||C.clientHeight; offx=C.offsetLeft; offy=C.offsetTop;
     const place=()=>{ const L=offx+box.l*w, T=offy+box.t*h, R=offx+w-box.r*w, B=offy+h-box.b*h;
       ov.querySelector('#pvDim').setAttribute('d',`M0 0H${sr.width}V${sr.height}H0Z M${L} ${T}H${R}V${B}H${L}Z`); const rc=ov.querySelector('#pvRect'); rc.setAttribute('x',L); rc.setAttribute('y',T); rc.setAttribute('width',R-L); rc.setAttribute('height',B-T);
       const pts={lt:[L,T],rt:[R,T],rb:[R,B],lb:[L,B],t:[(L+R)/2,T],r:[R,(T+B)/2],b:[(L+R)/2,B],l:[L,(T+B)/2]};
@@ -4402,12 +4403,16 @@ Fix.preview=async function(scopeAll,f0){
     place(); overlay.place=place; overlay.w=w; overlay.h=h; };
   // trascinamento relativo: il bordo si sposta di quanto muovi il dito, senza saltare; le maniglie non vengono ricreate durante il gesto
   ov.onpointerdown=e=>{ const hd=e.target.closest('[data-h]'); if(!hd||view==='result') return; e.preventDefault(); const k2=hd.dataset.h; try{ hd.setPointerCapture(e.pointerId); }catch(_){}
-    const b0={...box}, sx=e.clientX, sy=e.clientY, w=overlay.w, h=overlay.h, pid=e.pointerId;
+    const k=(C.getBoundingClientRect().width/(overlay.w||1))||1;   // rapporto tra pixel dello schermo e pixel di layout
+    const b0={...box}, sx=e.clientX, sy=e.clientY, w=overlay.w*k, h=overlay.h*k, pid=e.pointerId; dragging=true;
     const mv=ev=>{ if(ev.pointerId!==pid) return; ev.preventDefault(); const dx=(ev.clientX-sx)/w, dy=(ev.clientY-sy)/h, mn=.08;
       if(k2.includes('l')) box.l=clamp(b0.l+dx,0,1-box.r-mn); if(k2.includes('r')) box.r=clamp(b0.r-dx,0,1-box.l-mn);
       if(k2.includes('t')) box.t=clamp(b0.t+dy,0,1-box.b-mn); if(k2.includes('b')) box.b=clamp(b0.b-dy,0,1-box.t-mn); overlay.place(); };
-    const up=ev=>{ if(ev.pointerId!==pid) return; window.removeEventListener('pointermove',mv); window.removeEventListener('pointerup',up); window.removeEventListener('pointercancel',up); if(view==='result') draw(); };
+    const up=ev=>{ if(ev.pointerId!==pid) return; dragging=false; window.removeEventListener('pointermove',mv); window.removeEventListener('pointerup',up); window.removeEventListener('pointercancel',up); if(view==='result') draw(); };
     window.addEventListener('pointermove',mv,{passive:false}); window.addEventListener('pointerup',up); window.addEventListener('pointercancel',up); };
+  // se lo spazio cambia (apertura, rotazione, tastiera, pannello più alto) la pagina e il riquadro si rimisurano da soli
+  let dragging=false, rzT=0; const rez=()=>{ if(dragging||!document.body.contains(stg)) return; clearTimeout(rzT); rzT=setTimeout(()=>{ if(!dragging&&document.body.contains(stg)) draw(); },60); };
+  try{ new ResizeObserver(rez).observe(stg); }catch(_){} window.addEventListener('resize',rez); window.addEventListener('orientationchange',rez);
   const vbtn=$('#pvView');
   vbtn.onclick=e=>{ const b=e.target.closest('[data-v]'); if(!b) return; view=b.dataset.v; vbtn.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); draw(); };
   const pb=vbtn.querySelector('[data-v="before"]'); pb.onpointerdown=()=>{ if(view!=='before'){ pb._back=view; view='before'; draw(); } };

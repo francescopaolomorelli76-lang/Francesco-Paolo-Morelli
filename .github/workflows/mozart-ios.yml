@@ -6,7 +6,7 @@ name: Mozart iOS (IPA non firmata)
 
 on:
   push:
-    branches: [claude/fervent-sagan-xuja93]
+    branches: [claude/fervent-sagan-xuja93, claude/mozart-1-0-3]
     paths: ['leggio/**', 'mozart-ios/**', '.github/workflows/mozart-ios.yml']
   workflow_dispatch:
 

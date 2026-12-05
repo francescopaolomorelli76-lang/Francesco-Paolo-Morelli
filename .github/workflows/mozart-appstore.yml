@@ -6,7 +6,7 @@
 name: Mozart App Store
 on:
   push:
-    branches: [main, claude/fervent-sagan-xuja93]
+    branches: [main, claude/fervent-sagan-xuja93, claude/mozart-1-0-3]
     paths: ['store/apple/BUILD_TRIGGER.txt']
   workflow_dispatch:
 concurrency:

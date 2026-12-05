@@ -38,9 +38,8 @@ Acquisto unico: nessun abbonamento.
 ## Grafica (in questa cartella)
 - Icona 512×512: `graphics/icona-512.png`
 - Immagine in evidenza 1024×500: `graphics/feature-graphic-1024x500.png`
-- Screenshot telefono (3): `screenshots-telefono/`
-- Screenshot tablet (5): `screenshots-tablet/`
-- Sono ricavati dagli screenshot di iPad/iPhone: **vanno sostituiti con screenshot veri della versione Android** (scattati da Francesco sul tablet) prima dell'invio.
+- Screenshot veri della versione Android (6, 1080×1920): `screenshots-android-9x16/` (libreria, annotazioni, testo e pronuncia, simboli musicali, pianoforte, vocalizzi)
+- Sono scattati da Francesco sul tablet Android (5 dic 2026). Caricarli come screenshot telefono e, se la Console lo chiede, anche come tablet. Consigliato rifare il n. 3 senza tastiera Android.
 
 ## Sicurezza dei dati (modulo «Sicurezza dei dati») — NON dichiarare «nessun dato raccolto»
 Verificato nel codice della versione Store (5 dic 2026): alcune funzioni inviano testo a servizi esterni, solo quando l'utente le avvia.

@@ -13,7 +13,7 @@ Responsabile: Francesco. Verifica del lavoro: Claude (in questa chat). Il bot op
 - Ramo di tutto il lavoro Android: `claude/mozart-android`. L'AAB firmato **non esiste ancora**: si genera in FASE 3 dopo i segreti.
 - Sicurezza dei dati: **non** dichiarare «nessun dato raccolto»; vedi `SCHEDA_GOOGLE_PLAY.md`.
 - Account personale nuovo: test chiuso con almeno 12 tester per 14 giorni prima della produzione.
-- Gli screenshot Android veri li scatta Francesco dal tablet.
+- Gli screenshot Android veri sono già in `screenshots-android-9x16/`.
 
 ## FASE 1 — Francesco (non delegabile)
 - Creare l'account su https://play.google.com/console (costo una tantum circa 25 $), verifica identità, profilo pagamenti/commerciante per le app a pagamento.
@@ -31,7 +31,7 @@ Ramo: `claude/mozart-android`.
 
 ## FASE 4 — Play Console
 1. **Crea app**: nome «Mozart Leggio FPM», lingua Italiano, tipo App, **A pagamento**, accettare le dichiarazioni.
-2. **Scheda dello store principale**: copiare titolo, descrizione breve e completa da `store/android/SCHEDA_GOOGLE_PLAY.md`; caricare icona 512 e immagine in evidenza da `store/android/graphics/`; screenshot da `screenshots-telefono/` e `screenshots-tablet/`.
+2. **Scheda dello store principale**: copiare titolo, descrizione breve e completa da `store/android/SCHEDA_GOOGLE_PLAY.md`; caricare icona 512 e immagine in evidenza da `store/android/graphics/`; screenshot da `store/android/screenshots-android-9x16/` (sia telefono sia tablet).
 3. **Contenuti dell'app**: informativa privacy (URL nella scheda), annunci = no, accesso app = nessun account, classificazione contenuti (questionario con le risposte della scheda), pubblico di destinazione, sicurezza dei dati (nessun dato raccolto/condiviso).
 4. **Prezzo e paesi**: 19,99 € — **chiedere il via libera a Francesco prima di confermare**. Paesi: come App Store (174) se la Console li offre, altrimenti tutti quelli disponibili.
 5. **Firma**: scegliere «Firma di Play» (Play App Signing) quando la Console lo propone, e usare il `.aab` come file di caricamento.

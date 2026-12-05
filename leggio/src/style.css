@@ -694,3 +694,8 @@ body:not(.immersive) #fsTimer{display:none}
 #annoTools .presetScroll>*:not(.pGrip),#annoTools .toolFixed>*:not(.pGrip){zoom:var(--ps,1)}
 #annoTools.locked .pGrip{display:none}
 #annoTools .drg{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(14,12,9,.8)!important;box-shadow:0 8px 24px rgba(0,0,0,.55);will-change:left,top}
+.pB{flex:none;display:flex}.pB button{flex:1;height:24px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--gold-hi);font-size:16px;line-height:1;font-weight:700;padding:0;min-width:0}.pB .pOr{border-left:1px solid var(--line)}
+.pGrip{width:48px}.pGrip .pSz{border:0;height:24px}
+.v>.pGrip{width:100%;flex-direction:row}.v>.pGrip .pB{width:84px}.v>.pGrip .pB button{height:100%;border-top:0}.v>.pGrip .pB .pSz{border-left:1px solid var(--line)}
+#annoTools .presetScroll,#annoTools .toolFixed{touch-action:pan-x pan-y}
+.v>.pGrip .pB .pSz{width:auto}.v>.pGrip .pB button{flex:1}

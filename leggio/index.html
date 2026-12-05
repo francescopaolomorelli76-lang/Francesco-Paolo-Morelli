@@ -714,6 +714,11 @@ body:not(.immersive) #fsTimer{display:none}
 #annoTools .presetScroll>*:not(.pGrip),#annoTools .toolFixed>*:not(.pGrip){zoom:var(--ps,1)}
 #annoTools.locked .pGrip{display:none}
 #annoTools .drg{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(14,12,9,.8)!important;box-shadow:0 8px 24px rgba(0,0,0,.55);will-change:left,top}
+.pB{flex:none;display:flex}.pB button{flex:1;height:24px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--gold-hi);font-size:16px;line-height:1;font-weight:700;padding:0;min-width:0}.pB .pOr{border-left:1px solid var(--line)}
+.pGrip{width:48px}.pGrip .pSz{border:0;height:24px}
+.v>.pGrip{width:100%;flex-direction:row}.v>.pGrip .pB{width:84px}.v>.pGrip .pB button{height:100%;border-top:0}.v>.pGrip .pB .pSz{border-left:1px solid var(--line)}
+#annoTools .presetScroll,#annoTools .toolFixed{touch-action:pan-x pan-y}
+.v>.pGrip .pB .pSz{width:auto}.v>.pGrip .pB button{flex:1}
 
 </style>
 </head>
@@ -7541,31 +7546,27 @@ showSearchPop=function(el){
 
   function place(el){                         // posizione salvata (o iniziale) + limiti dello schermo
     const k=kOf(el), p=unlocked()?pos[k]:null;
-    el.classList.toggle('v',!!(p&&p.v)); el.classList.toggle('r',p?!!p.r:k==='f');
+    el.classList.toggle('v',!!(p&&p.v)); el.classList.toggle('r',p?false:k==='f');
     el.style.setProperty('--ps',(p&&p.s)||1);
     const W=innerWidth,H=innerHeight,w=el.offsetWidth,h=el.offsetHeight;
     let x=p?p.x:6, y=p?p.y:top0()+(k==='f'&&innerWidth<1500?66:0);
     y=Math.min(Math.max(minY(),y),Math.max(minY(),H-h-4)); x=Math.min(Math.max(0,x),Math.max(0,W-Math.min(w,W)-4));
     el.style.setProperty('--px',x+'px'); el.style.setProperty('--py',y+'px');
   }
-  // allinea ai bordi dell'altra barra e, se si sovrappongono, sposta quella appena mossa nel punto libero più vicino
+  // Se una barra viene lasciata sopra l'altra, si "include": si aggancia a filo accanto all'altra e fanno un blocco unico.
+  // Altrimenti resta esattamente dove l'hai lasciata.
   function settle(el){
     const other=panels().find(o=>o!==el); if(!other) return;
-    const W=innerWidth,H=innerHeight; let r=el.getBoundingClientRect(); const o=other.getBoundingClientRect(), w=r.width,h=r.height;
-    let x=r.left,y=r.top;
-    if(Math.abs(y-o.top)<14&&!el.classList.contains('v')) y=o.top;
-    if(Math.abs(x-o.left)<14&&el.classList.contains('v')===other.classList.contains('v')) x=o.left;
-    if(Math.abs(y+h-(o.top+o.height))<14&&!el.classList.contains('v')) y=o.top+o.height-h;
-    const box=(x,y)=>({left:x,top:y,right:x+w,bottom:y+h});
-    const ok=(x,y)=>x>=0&&y>=minY()&&x+w<=W&&y+h<=H&&!hit(box(x,y),o);
-    if(!ok(x,y)){
-      const c=[[o.left-w-GAP,y],[o.right+GAP,y],[x,o.top-h-GAP],[x,o.bottom+GAP],[o.left-w-GAP,o.top],[o.right+GAP,o.top],[o.left,o.top-h-GAP],[o.left,o.bottom+GAP]]
-        .map(([cx,cy])=>[Math.min(Math.max(0,cx),Math.max(0,W-w)),Math.min(Math.max(minY(),cy),Math.max(minY(),H-h))])
-        .filter(([cx,cy])=>ok(cx,cy)).sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y));
-      if(c.length){ x=c[0][0]; y=c[0][1]; }
-      else { x=Math.min(Math.max(0,x),Math.max(0,W-w)); y=Math.min(Math.max(minY(),o.bottom+GAP),Math.max(minY(),H-h)); }   // ultima risorsa: sotto l'altra, anche se stretta
+    const W=innerWidth,H=innerHeight; const r=el.getBoundingClientRect(), o=other.getBoundingClientRect(), w=r.width,h=r.height;
+    const k=kOf(el), s=(pos[k]&&pos[k].s)||1; let x=r.left,y=r.top;
+    const inter=r.left<o.right&&r.right>o.left&&r.top<o.bottom&&r.bottom>o.top;
+    if(inter){
+      const cx=r.left+w/2, cy=r.top+h/2, ocx=o.left+o.width/2, ocy=o.top+o.height/2;
+      const horiz=Math.abs(cx-ocx)/(o.width+w)>Math.abs(cy-ocy)/(o.height+h);          // più spostata di lato o in verticale
+      if(horiz) { x=cx<ocx?o.left-w:o.right; y=Math.abs(r.top-o.top)<24?o.top:y; }
+      else      { y=cy<ocy?o.top-h:o.bottom; x=Math.abs(r.left-o.left)<24?o.left:x; }
     }
-    const k=kOf(el); const s=(pos[k]&&pos[k].s)||1;
+    x=Math.min(Math.max(0,x),Math.max(0,W-w)); y=Math.min(Math.max(minY(),y),Math.max(minY(),H-h));
     pos[k]={x:Math.round(x),y:Math.round(y),v:el.classList.contains('v'),r:false,s}; el.classList.remove('r');
     el.style.setProperty('--px',x+'px'); el.style.setProperty('--py',y+'px'); save();
   }
@@ -7574,10 +7575,12 @@ showSearchPop=function(el){
     if(el.querySelector(':scope>.pGrip')) return;
     const k=kOf(el);
     const g=document.createElement('div'); g.className='pGrip';
-    g.innerHTML='<div class="pH" title="Trascina per spostare (doppio tocco: posizione iniziale)"><i></i></div><button class="pSz" type="button" aria-label="Rimpicciolisci / ingrandisci la barra"></button>'; el.prepend(g);
-    const h=g.querySelector('.pH'), sz=g.querySelector('.pSz');
+    g.innerHTML='<div class="pH" title="Trascina per spostare (doppio tocco: posizione iniziale)"><i></i></div><div class="pB"><button class="pSz" type="button" aria-label="Rimpicciolisci / ingrandisci la barra"></button><button class="pOr" type="button" aria-label="Barra verticale o orizzontale"></button></div>'; el.prepend(g);
+    const h=g.querySelector('.pH'), sz=g.querySelector('.pSz'), orb=g.querySelector('.pOr');
     const lab=()=>{ const s=(pos[k]&&pos[k].s)||1; sz.textContent=s<=SC[SC.length-1]?'+':'−'; };
-    lab();
+    const labO=()=>{ orb.textContent=el.classList.contains('v')?'⇄':'⇅'; orb.title=el.classList.contains('v')?'Metti in orizzontale':'Metti in verticale'; }; labO();
+    orb.addEventListener('click',e=>{ e.stopPropagation(); const r=el.getBoundingClientRect(); const v=!el.classList.contains('v');
+      pos[k]={x:Math.round(r.left),y:Math.round(r.top),v,r:false,s:(pos[k]&&pos[k].s)||1}; el.classList.remove('r'); save(); place(el); settle(el); labO(); });
     sz.addEventListener('click',e=>{ e.stopPropagation(); const r=el.getBoundingClientRect();
       const p=pos[k]=pos[k]||{x:Math.round(r.left),y:Math.round(r.top),v:el.classList.contains('v'),r:el.classList.contains('r')};
       p.s=SC[(SC.indexOf(p.s||1)+1)%SC.length]; save(); lab(); place(el); settle(el); });
@@ -7588,15 +7591,8 @@ showSearchPop=function(el){
     const move=(cx,cy)=>{ if(!drag) return; if(Math.abs(cx-sx)+Math.abs(cy-sy)>6) moved=true; pend=[cx,cy]; if(!raf) raf=requestAnimationFrame(flush); };
     const end=()=>{ if(!drag) return; drag=false; if(raf){ cancelAnimationFrame(raf); raf=0; } flush(); el.classList.remove('drg');
       if(!moved){ const t=Date.now(); if(t-lastTap<500){ lastTap=0; delete pos[k]; save(); place(el); settle(el); lab(); } else { lastTap=t; place(el); } return; }
-      const r=el.getBoundingClientRect(), W=innerWidth, M=70; let v=false,rr=false,x=r.left,y=r.top;
-      if(r.left<M){ v=true; x=GAP; } else if(W-r.right<M){ v=true; rr=true; }
-      el.classList.toggle('v',v); el.classList.toggle('r',rr);
-      const s=(pos[k]&&pos[k].s)||1;
-      el.style.setProperty('--px',x+'px'); el.style.setProperty('--py',y+'px');
-      const r2=el.getBoundingClientRect(); if(!v&&r2.bottom>innerHeight-M) y=innerHeight-r2.height-GAP;
-      pos[k]={x:Math.round(x),y:Math.round(y),v,r:rr,s}; place(el);
-      if(rr){ const o=panels().find(q=>q!==el); if(o&&hit(el.getBoundingClientRect(),o.getBoundingClientRect())){ el.classList.remove('r'); pos[k].r=false; pos[k].x=Math.max(0,innerWidth-el.offsetWidth-GAP); place(el); } }
-      settle(el); };
+      const s=(pos[k]&&pos[k].s)||1; const r=el.getBoundingClientRect();
+      pos[k]={x:Math.round(r.left),y:Math.round(r.top),v:el.classList.contains('v'),r:false,s}; place(el); settle(el); labO(); };
     // pointer events; se il tocco si interrompe (capita su alcuni WebView) il trascinamento si chiude da solo
     const onPM=e=>move(e.clientX,e.clientY);
     const stopPtr=()=>{ removeEventListener('pointermove',onPM,true); removeEventListener('pointerup',onPU,true); removeEventListener('pointercancel',onPU,true); removeEventListener('blur',onPU); };
@@ -7610,9 +7606,22 @@ showSearchPop=function(el){
     h.addEventListener('touchend',()=>{ if(!usingPtr) end(); }); h.addEventListener('touchcancel',()=>{ if(!usingPtr) end(); });
     document.addEventListener('visibilitychange',()=>{ if(document.hidden&&drag){ stopPtr(); end(); } });
   }
+  function pinch(el){
+    const k=kOf(el), pts=new Map(); let d0=0,s0=1,on=false;
+    const dist=()=>{ const [a,b]=[...pts.values()]; return Math.hypot(a.x-b.x,a.y-b.y); };
+    el.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch'||!unlocked()) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pts.size===2){ on=true; d0=dist()||1; s0=(pos[k]&&pos[k].s)||1; el.classList.add('pinching'); } },true);
+    el.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(on&&pts.size>=2){ const s=Math.min(1.3,Math.max(.4,s0*dist()/d0)); el.style.setProperty('--ps',s.toFixed(3)); el.dataset.ps=s; } },true);
+    const up=e=>{ if(!pts.delete(e.pointerId)) return;
+      if(on&&pts.size<2){ on=false; el.classList.remove('pinching'); const s=+el.dataset.ps||s0; const r=el.getBoundingClientRect();
+        pos[k]=Object.assign(pos[k]||{x:Math.round(r.left),y:Math.round(r.top),v:el.classList.contains('v'),r:false},{s:+s.toFixed(2)}); save(); place(el); settle(el); el.querySelector('.pSz')&&(el.querySelector('.pSz').textContent=s<=.5?'+':'−'); } };
+    el.addEventListener('pointerup',up,true); el.addEventListener('pointercancel',up,true);
+    el.addEventListener('click',e=>{ if(el.classList.contains('pinching')){ e.stopPropagation(); e.preventDefault(); } },true);
+  }
   function setup(){
     tools.classList.toggle('locked',!unlocked());
-    panels().forEach(el=>{ grip(el); place(el); });
+    panels().forEach(el=>{ grip(el); if(!el.dataset.pn){ el.dataset.pn=1; pinch(el); } place(el); });
     const ps=panels(); if(ps.length>1&&unlocked()) settle(ps[1]);
   }
   window.AnnoBars={ refresh:setup, reset(){ pos={}; save(); setup(); } };

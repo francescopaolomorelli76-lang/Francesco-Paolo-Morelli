@@ -43,7 +43,7 @@ Dati raccolti: **nessuno** (nessun tracciamento, nessuna analisi). Il microfono 
 Nota: se in app resta la ricerca web di canzoni/GIF, le richieste vanno direttamente ai siti scelti (indirizzo IP): da dichiarare in modo coerente con la privacy policy.
 
 ## Note per la revisione Apple
-«Mozart è un leggio per spartiti in PDF. Non serve account. Per provarlo: tocca “Importa” e scegli un PDF, oppure usa i tre spartiti di esempio che compaiono al primo avvio. Tieni premuto sulla pagina per annotare. La protezione schermate (screenshot neri) è attiva di proposito e si disattiva da Impostazioni → Proteggi le schermate. Il microfono serve per accordatore e registrazioni; la fotocamera per scansionare spartiti; il Bluetooth per tastiere MIDI.»
+«Mozart è un leggio per spartiti in PDF. Non serve account. Per provarlo: tocca “Importa” e scegli un PDF, oppure usa i tre spartiti di esempio che compaiono al primo avvio. Tieni premuto sulla pagina per annotare. Il microfono serve per accordatore e registrazioni; la fotocamera per scansionare spartiti; il Bluetooth per tastiere MIDI.»
 
 ## Decisioni del proprietario (2 dic 2026)
 - **Prezzo: 19,99 €** (livello Apple). Acquisto unico.
@@ -54,4 +54,4 @@ Nota: se in app resta la ricerca web di canzoni/GIF, le richieste vanno direttam
 1. Screenshot iPad 13" (2064×2752) e iPhone 6,9" (1320×2868), da dispositivo/simulatore.
 2. Prova in TestFlight su iPad reale.
 3. Verificare che il nome «Mozart - FPM» sia disponibile in App Store Connect.
-4. Note di revisione: spiegare le funzioni native (Vision, VisionKit, MIDI, condivisione) per la guideline 4.2 e la protezione schermate.
+4. Note di revisione: spiegare le funzioni native (Vision, VisionKit, MIDI, condivisione) per la guideline 4.2

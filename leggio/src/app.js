@@ -575,7 +575,6 @@ function showSettings(){
     ${switchRow('setNight','Modalità notte',s.night,'Pagina scura e note chiare, per il palco buio.')}
     ${switchRow('setZones','Tocca ai lati per girare pagina',s.tapZones,'Sinistra: indietro · destra: avanti · centro: barre.')}
     <div class="field"><label>Dimensione di pannelli e finestre (anche pizzicando con due dita)</label><div class="seg" id="setUiz">${[[.8,'Piccola'],[1,'Normale'],[1.2,'Grande'],[1.45,'Molto grande']].map(([v,l])=>`<button data-z="${v}" class="${Math.abs((s.uiz||1)-v)<.04?'on':''}">${l}</button>`).join('')}</div></div>
-    ${window.MozartNative&&MozartNative.setSecure?switchRow('setSecure','Proteggi le schermate',true,'Blocca screenshot e registrazione dello schermo: nelle immagini Mozart appare nero.'):''}
     <div class="toolRow" style="width:100%"><span style="flex:1"><b>Registro diagnostico</b><br><small style="color:var(--muted)">Errori registrati su questo dispositivo, da inviare solo se vuoi</small></span><button class="ghostBtn" id="setDiag">Apri</button></div>
     <div class="eyebrow" style="margin-top:6px">Barra di Annota</div>
     <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.86)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.86)*100)}" style="--v:${((s.annoBarA??.86)*100-30)/70*100}%"></div>
@@ -591,7 +590,6 @@ function showSettings(){
   $('#setFs').onclick=()=>{closeLayers();FS.toggle()}; tg('setNight','night',()=>document.body.classList.toggle('night',s.night)); tg('setZones','tapZones');
   const ab=$('#setAb'); ab.oninput=()=>{ s.annoBarA=+ab.value/100; $('#abv').textContent=ab.value+'%'; ab.style.setProperty('--v',(ab.value-30)/70*100+'%'); saveSettings(); try{ Anno.labelBar(); }catch(e){} };
   s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide');
-  const sb=$('#setSecure'); if(sb){ MozartNative.getSecure().then(v=>{ sb.classList.toggle('on',!!v); sb.setAttribute('aria-checked',!!v); }).catch(()=>{}); sb.onclick=()=>{ const on=!sb.classList.contains('on'); MozartNative.setSecure(on).then(v=>{ sb.classList.toggle('on',!!v); sb.setAttribute('aria-checked',!!v); toast(v?'Screenshot e registrazione bloccati':'Protezione schermate disattivata',2600); }); }; }
   $('#setDiag').onclick=()=>Diag.open();
   const lp=$('#setLp'); lp.oninput=()=>{s.longPress=+lp.value;$('#lpv').textContent=lp.value+' ms';lp.style.setProperty('--v',((lp.value-250)/7.5)+'%');saveSettings()};
   m2.querySelector('[data-ok]').onclick=closeLayers;

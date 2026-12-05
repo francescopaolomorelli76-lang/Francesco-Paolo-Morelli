@@ -1854,7 +1854,6 @@ function showSettings(){
     ${switchRow('setNight','Modalità notte',s.night,'Pagina scura e note chiare, per il palco buio.')}
     ${switchRow('setZones','Tocca ai lati per girare pagina',s.tapZones,'Sinistra: indietro · destra: avanti · centro: barre.')}
     <div class="field"><label>Dimensione di pannelli e finestre (anche pizzicando con due dita)</label><div class="seg" id="setUiz">${[[.8,'Piccola'],[1,'Normale'],[1.2,'Grande'],[1.45,'Molto grande']].map(([v,l])=>`<button data-z="${v}" class="${Math.abs((s.uiz||1)-v)<.04?'on':''}">${l}</button>`).join('')}</div></div>
-    ${window.MozartNative&&MozartNative.setSecure?switchRow('setSecure','Proteggi le schermate',true,'Blocca screenshot e registrazione dello schermo: nelle immagini Mozart appare nero.'):''}
     <div class="toolRow" style="width:100%"><span style="flex:1"><b>Registro diagnostico</b><br><small style="color:var(--muted)">Errori registrati su questo dispositivo, da inviare solo se vuoi</small></span><button class="ghostBtn" id="setDiag">Apri</button></div>
     <div class="eyebrow" style="margin-top:6px">Barra di Annota</div>
     <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.86)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.86)*100)}" style="--v:${((s.annoBarA??.86)*100-30)/70*100}%"></div>
@@ -1870,7 +1869,6 @@ function showSettings(){
   $('#setFs').onclick=()=>{closeLayers();FS.toggle()}; tg('setNight','night',()=>document.body.classList.toggle('night',s.night)); tg('setZones','tapZones');
   const ab=$('#setAb'); ab.oninput=()=>{ s.annoBarA=+ab.value/100; $('#abv').textContent=ab.value+'%'; ab.style.setProperty('--v',(ab.value-30)/70*100+'%'); saveSettings(); try{ Anno.labelBar(); }catch(e){} };
   s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide');
-  const sb=$('#setSecure'); if(sb){ MozartNative.getSecure().then(v=>{ sb.classList.toggle('on',!!v); sb.setAttribute('aria-checked',!!v); }).catch(()=>{}); sb.onclick=()=>{ const on=!sb.classList.contains('on'); MozartNative.setSecure(on).then(v=>{ sb.classList.toggle('on',!!v); sb.setAttribute('aria-checked',!!v); toast(v?'Screenshot e registrazione bloccati':'Protezione schermate disattivata',2600); }); }; }
   $('#setDiag').onclick=()=>Diag.open();
   const lp=$('#setLp'); lp.oninput=()=>{s.longPress=+lp.value;$('#lpv').textContent=lp.value+' ms';lp.style.setProperty('--v',((lp.value-250)/7.5)+'%');saveSettings()};
   m2.querySelector('[data-ok]').onclick=closeLayers;
@@ -4394,7 +4392,8 @@ Fix.preview=async function(scopeAll,f0){
   };
   const overlay=()=>{
     if(view==='result'){ ov.innerHTML=''; return; }
-    const sr=stg.getBoundingClientRect(), cr=C.getBoundingClientRect(); offx=cr.left-sr.left; offy=cr.top-sr.top; const w=cr.width,h=cr.height;
+    // misure in pixel di layout (non cambiano con l'animazione d'apertura né con lo zoom): il riquadro resta sempre sopra la pagina
+    const sr={width:stg.clientWidth,height:stg.clientHeight}; const w=parseFloat(C.style.width)||C.clientWidth, h=parseFloat(C.style.height)||C.clientHeight; offx=C.offsetLeft; offy=C.offsetTop;
     const place=()=>{ const L=offx+box.l*w, T=offy+box.t*h, R=offx+w-box.r*w, B=offy+h-box.b*h;
       ov.querySelector('#pvDim').setAttribute('d',`M0 0H${sr.width}V${sr.height}H0Z M${L} ${T}H${R}V${B}H${L}Z`); const rc=ov.querySelector('#pvRect'); rc.setAttribute('x',L); rc.setAttribute('y',T); rc.setAttribute('width',R-L); rc.setAttribute('height',B-T);
       const pts={lt:[L,T],rt:[R,T],rb:[R,B],lb:[L,B],t:[(L+R)/2,T],r:[R,(T+B)/2],b:[(L+R)/2,B],l:[L,(T+B)/2]};
@@ -4404,12 +4403,16 @@ Fix.preview=async function(scopeAll,f0){
     place(); overlay.place=place; overlay.w=w; overlay.h=h; };
   // trascinamento relativo: il bordo si sposta di quanto muovi il dito, senza saltare; le maniglie non vengono ricreate durante il gesto
   ov.onpointerdown=e=>{ const hd=e.target.closest('[data-h]'); if(!hd||view==='result') return; e.preventDefault(); const k2=hd.dataset.h; try{ hd.setPointerCapture(e.pointerId); }catch(_){}
-    const b0={...box}, sx=e.clientX, sy=e.clientY, w=overlay.w, h=overlay.h, pid=e.pointerId;
+    const k=(C.getBoundingClientRect().width/(overlay.w||1))||1;   // rapporto tra pixel dello schermo e pixel di layout
+    const b0={...box}, sx=e.clientX, sy=e.clientY, w=overlay.w*k, h=overlay.h*k, pid=e.pointerId; dragging=true;
     const mv=ev=>{ if(ev.pointerId!==pid) return; ev.preventDefault(); const dx=(ev.clientX-sx)/w, dy=(ev.clientY-sy)/h, mn=.08;
       if(k2.includes('l')) box.l=clamp(b0.l+dx,0,1-box.r-mn); if(k2.includes('r')) box.r=clamp(b0.r-dx,0,1-box.l-mn);
       if(k2.includes('t')) box.t=clamp(b0.t+dy,0,1-box.b-mn); if(k2.includes('b')) box.b=clamp(b0.b-dy,0,1-box.t-mn); overlay.place(); };
-    const up=ev=>{ if(ev.pointerId!==pid) return; window.removeEventListener('pointermove',mv); window.removeEventListener('pointerup',up); window.removeEventListener('pointercancel',up); if(view==='result') draw(); };
+    const up=ev=>{ if(ev.pointerId!==pid) return; dragging=false; window.removeEventListener('pointermove',mv); window.removeEventListener('pointerup',up); window.removeEventListener('pointercancel',up); if(view==='result') draw(); };
     window.addEventListener('pointermove',mv,{passive:false}); window.addEventListener('pointerup',up); window.addEventListener('pointercancel',up); };
+  // se lo spazio cambia (apertura, rotazione, tastiera, pannello più alto) la pagina e il riquadro si rimisurano da soli
+  let dragging=false, rzT=0; const rez=()=>{ if(dragging||!document.body.contains(stg)) return; clearTimeout(rzT); rzT=setTimeout(()=>{ if(!dragging&&document.body.contains(stg)) draw(); },60); };
+  try{ new ResizeObserver(rez).observe(stg); }catch(_){} window.addEventListener('resize',rez); window.addEventListener('orientationchange',rez);
   const vbtn=$('#pvView');
   vbtn.onclick=e=>{ const b=e.target.closest('[data-v]'); if(!b) return; view=b.dataset.v; vbtn.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); draw(); };
   const pb=vbtn.querySelector('[data-v="before"]'); pb.onpointerdown=()=>{ if(view!=='before'){ pb._back=view; view='before'; draw(); } };
@@ -6778,6 +6781,7 @@ const Scanner = {
 Insert._photo=Insert.fromPhoto;
 Insert.fromPhoto=function(target,library){ if(library) return Insert._photo.call(Insert,target,true); return Scanner.open(target); };
 
+//#STORE-CUT-START
 // ============ Importa dal web: PDF o immagine da un link, oppure scegli un PDF in una pagina web ============
 // Nell'app il download passa da iOS (nessun blocco dei siti); nel browser funziona se il sito lo consente.
 const WebImport = {
@@ -6826,6 +6830,7 @@ const WebImport = {
     }catch(e){ busy(); toast((window.MozartNative&&MozartNative.download)?'Download non riuscito: controlla l\'indirizzo e la connessione':'Il sito non permette il download dal browser: scaricalo e usa Importa → PDF dai File',5200); }
   },
 };
+//#STORE-CUT-END
 
 // ============ Accordi e metronomo · Leggi una parola · Respiro · Timer in tutto schermo · Alleggerisci PDF · Testo e accordi dal web ============
 
@@ -7090,6 +7095,7 @@ const ChordSheet = {
     const up=()=>{ const s=this.stats($('#csX').value); $('#csI').textContent=s.chords?`Trovate ${s.chords} righe di accordi su ${s.lines}.`:'Non vedo righe di accordi: va bene lo stesso, si importa come testo.'; }; $('#csX').oninput=up; up();
     m.querySelector('[data-no]').onclick=closeLayers; m.querySelector('[data-go]').onclick=()=>{ const x=$('#csX').value; if(!x.trim()) return toast('Incolla prima il testo'); closeLayers(); this.import(x,$('#csT').value); }; },
 };
+//#STORE-CUT-START
 (function(){ // WebImport: pagine con testo e accordi
   const g0=WebImport.go, o0=WebImport.open;
   WebImport.open=function(){ const r=o0.apply(this,arguments); const f=$('.modal .mFoot'); if(f&&!$('#wiChord')){ const b=document.createElement('button'); b.className='ghostBtn'; b.id='wiChord'; b.textContent='🎸 Testo e accordi'; b.onclick=()=>ChordSheet.ask(''); f.insertBefore(b,f.firstChild); } return r; };
@@ -7102,6 +7108,7 @@ const ChordSheet = {
     }catch(e){ busy(); }
     if(!handled) return g0.call(this,raw); };
 })();
+//#STORE-CUT-END
 
 // ---------- Barra di Annota: più scura, con il nome sotto ogni icona e una guida ----------
 const ANNO_LBL={hand:'Dito',stamps:'Segni',ruler:'Righello',lasso:'Lazo',text:'Testo',lyric:'Sillabe',trad:'Pronuncia',peek:'Parola',chords:'Accordi',eraser:'Gomma',clear:'Pulisci',gif:'GIF',layers:'Livelli',help:'Aiuto'};
@@ -7120,11 +7127,12 @@ Anno.guide=function(){ closeLayers();
 (function(){ const b0=Anno.buildBar; Anno.buildBar=function(){ const r=b0.apply(this,arguments); try{ Anno.labelBar(); }catch(e){} return r; };
   const e0=Anno.enter; Anno.enter=function(){ const r=e0.apply(this,arguments); if(ST.annotate&&ST.settings.annoGuide!==false&&(ST.settings.annoGuideN||0)<3){ ST.settings.annoGuideN=(ST.settings.annoGuideN||0)+1; saveSettings(); setTimeout(()=>{ if(ST.annotate&&!document.querySelector('.modal')) Anno.guide(); },500); } return r; }; })();
 
-// ============ Canto pop: testi e accordi da accordiespartiti.it (e da testo incollato) ============
+// ============ Brani pop: testi e accordi (ricerca su sito e testo incollato) ============
 const IT_ROOT=['DO','RE','MI','FA','SOL','LA','SI'], EN_ROOT=['C','D','E','F','G','A','B'], ROOT_PC=[0,2,4,5,7,9,11];
 const CH_RE=/^(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|[A-G])(#|b|♯|♭)?((?:m(?!aj)|min|maj|M|dim|aug|sus\d*|add\d*|[+\-°ø]|\d+|\/\d+[+\-]?|[#b♯♭]\d+|\([^)]*\))*)(?:\/(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|[A-G])(#|b|♯|♭)?)?$/;
 ChordSheet.isChordLine=function(l){ const t=l.trim().split(/\s+/).filter(Boolean); if(!t.length||t.length>24) return false;
   const n=t.filter(x=>CH_RE.test(x.replace(/[|]/g,''))||/^[|%x\-–:]+\d*$/.test(x)||/^x\d+$/i.test(x)).length; const real=t.filter(x=>CH_RE.test(x.replace(/[|]/g,''))).length; return real>=1&&n>=Math.ceil(t.length*.7); };
+//#STORE-CUT-START
 const PopSong = {
   names:'orig', shift:0, mode:'both', size:100, title:'', artist:'', raw:'', results:[],
   slugArtist(u){ const m=String(u).match(/accordi\/[^/]+\/([^/]+)\//); return m?m[1].split('-').reverse().map(w=>w[0].toUpperCase()+w.slice(1)).join(' '):''; },
@@ -7191,6 +7199,7 @@ ACTIONS.pop=()=>{ closeSides(); PopSong.open(); };
 (function(){ const r0=Singers.render, o0=Singers.open;
   Singers.open=async function(){ const r=await o0.apply(this,arguments); const t=$('#sgTabs'); if(t&&!t.querySelector('[data-t="pop"]')){ const b=document.createElement('button'); b.dataset.t='pop'; b.textContent='Canto pop'; t.appendChild(b); } return r; };
   Singers.render=function(){ if(this.tab==='pop'){ closeLayers(); this.tab='voc'; PopSong.open(); return; } return r0.apply(this,arguments); }; })();
+//#STORE-CUT-END
 
 // ============ Songbook automatico: ricerca → importa → raccolta personale con indice ============
 const Songbook = {
@@ -7221,6 +7230,7 @@ const Songbook = {
     }catch(e){ busy(); toast('Non riesco a creare il Songbook: '+(e.message||e),3800); }
   },
 };
+//#STORE-CUT-START
 Object.assign(PopSong,{
   norm(t){ return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim(); },
   best(q,rs){ const qt=this.norm(q).split(' ').filter(w=>w.length>1); const sc=r=>{ const h=' '+this.norm(r.title+' '+r.artist)+' '; const ti=this.norm(r.title); return qt.filter(w=>h.includes(' '+w+' ')||h.includes(w)).length/Math.max(1,qt.length)+(ti===this.norm(q)?1:0)+(h.includes(this.norm(q))?.5:0); }; return rs.map((r,i)=>({r,s:sc(r)-i*.001})).sort((a,b)=>b.s-a.s)[0].r; },
@@ -7249,6 +7259,7 @@ Object.assign(PopSong,{
     row.insertAdjacentHTML('afterend',`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button class="goldBtn" id="ppAuto">${iconSvg('wand')}Cerca e importa nel Songbook</button></div><div class="hint" style="font-size:12.5px">Scrivi titolo e artista: Mozart cerca su Accordi e Spartiti, sceglie il brano giusto, lo importa e lo aggiunge al tuo Songbook. Se vuoi scegliere tu, usa “Cerca”.</div><div id="ppBook"></div>`);
     $('#ppAuto',m).onclick=()=>this.auto($('#ppQ',m).value,m);
     this.drawBook(m); }; })();
+//#STORE-CUT-END
 
 // ============ Moduli professionali: pedaliera (23), tutorial e manuale (19), condividi (20), versioni (18), spettacolo (28) ============
 const APP_URL='https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/';
@@ -7475,18 +7486,10 @@ showSearchPop=function(el){
 (function(){ const a0=addScore; addScore=async function(){ const sc=await a0.apply(this,arguments); try{ if(Canz.isMbuto(sc)){ Canz.built(sc); await DB.putScore(sc); setTimeout(()=>toast(`Canzoniere riconosciuto: ${sc.songs.length} canzoni. Cercale con la lente in alto`,4200),600); } }catch(e){} return sc; };
   const o0=openScore; openScore=async function(){ const r=await o0.apply(this,arguments); try{ const sc=ST.cur; if(sc&&!sc.songs&&!sc.noSongs&&sc.pages>=30) (window.requestIdleCallback||setTimeout)(()=>Canz.attach(sc,true),{timeout:4000}); }catch(e){} return r; }; })();
 
-// ============ Versione App Store: senza le funzioni che prelevano contenuti da siti terzi ============
-// Attiva solo con MOZART_STORE=1 nella compilazione iOS. Le funzioni restano nel codice e tornano
-// con un aggiornamento dell'app (nessun interruttore nascosto o a distanza), dopo aver ottenuto i permessi dei siti.
-if(window.MOZART_STORE){
-  document.body.classList.add('store');
-  const st=document.createElement('style');
-  st.textContent='[data-act="pop"],[data-act="web"],[data-m="web"],[data-src="web"],[data-s="web"],#sgTabs [data-t="pop"]{display:none!important}';
-  document.head.appendChild(st);
-  const soon=()=>toast('Funzione in arrivo con un prossimo aggiornamento',3000);
-  ACTIONS.pop=soon; ACTIONS.web=soon;
-  WebImport.open=soon; PopSong.open=soon; PopSong.auto=soon;
-}
+// ============ Versione App Store ============
+// Il codice delle funzioni che prelevano contenuti da siti terzi NON viene incluso: lo toglie build.py con MOZART_STORE=1
+// (blocchi STORE-CUT e pulsanti). Qui resta solo un'etichetta.
+if(window.MOZART_STORE) document.body.classList.add('store');
 
 // ================= Ponte con l'app nativa Mozart per iPad/iPhone =================
 // Nell'app (WKWebView) esiste window.webkit.messageHandlers.mozart: condivisione nativa (AirDrop, WhatsApp, File),
@@ -7512,8 +7515,6 @@ if(window.MOZART_STORE){
     async download(url){ return call({cmd:'download',url}); },
     keepAwake(on){ return call({cmd:'keepAwake',on:!!on}); },
     mail(to,subject,body){ return call({cmd:"mail",to,subject,body}); },
-    setSecure(on){ return call({cmd:"setSecure",on:!!on}); },
-    getSecure(){ return call({cmd:"getSecure"}); },
     // file arrivati da fuori: l'app li serve su mozart://localhost/__inbox/...
     async receive(list){
       for(const f of list){

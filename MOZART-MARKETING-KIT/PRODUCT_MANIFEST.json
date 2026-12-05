@@ -1,0 +1,31 @@
+{
+  "schema": "fpm-marketing-kit/1",
+  "product": {
+    "id": "mozart-leggio-fpm",
+    "name": "Mozart Leggio FPM",
+    "short_name": "Mozart",
+    "tagline_it": "Il leggio digitale per chi fa musica",
+    "tagline_en": "The digital music stand for performers",
+    "category": "Musica (secondaria: Produttività)",
+    "owner": "FP Morelli — Web Design Tech",
+    "copyright": "© 2026 FP Morelli — Web Design Tech",
+    "platforms": { "ios_ipad_iphone": "build 1.0 (1) in TestFlight; build 1.0 (2) in preparazione; non ancora pubblicata", "android": "non ancora creata", "web": "versione web disponibile" }
+  },
+  "version": { "marketing": "1.0", "build_in_testflight": 1, "build_next": 2, "status": "pre-lancio (test)" },
+  "pricing": { "desired_price_eur": 19.90, "model": "acquisto unico, nessun abbonamento", "note": "Nel pannello App Store Connect è stato scelto il livello Apple 19,99 € (i prezzi Apple seguono livelli fissi). Prezzo non ancora impostato né pubblicato." },
+  "audience": ["cantanti lirici", "artisti del coro", "pianisti e strumentisti", "insegnanti di musica", "studenti di conservatorio e scuole di musica"],
+  "languages": ["it", "en"],
+  "website": "https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/",
+  "support_url": "https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/supporto/",
+  "privacy_url": "https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/privacy/",
+  "store_links_file": "STORE_LINKS.json",
+  "privacy_summary": "Nessun account, nessuna pubblicità, nessun tracciamento; gli spartiti restano sul dispositivo.",
+  "assets": {
+    "logo": ["assets/logo/mozart-logo-1024.png", "assets/logo/fpm-seal-1000.png", "assets/logo/fpm-logo-512.jpg"],
+    "icons": ["assets/icons/icon-1024.png", "assets/icons/icon-512.png", "assets/icons/icon-180.png"],
+    "screenshots": ["assets/screenshots/01-libreria-e-spartito-ipad.png", "assets/screenshots/02-pronuncia-e-traduzione-ipad.png", "assets/screenshots/03-spartito-annotato-ipad.png"],
+    "graphics": ["assets/graphics/mozart-cover.jpg"],
+    "videos": []
+  },
+  "files": ["PRODUCT_DESCRIPTION.md", "FEATURES.md", "BRAND_IDENTITY.md", "MARKETING_GUIDE.md", "STORE_LINKS.json", "CHANGELOG.md"]
+}

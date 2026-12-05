@@ -1,0 +1,9 @@
+{
+  "app_store": { "available": false, "url": null, "app_store_connect_app_id": "6841934496", "note": "Link pubblico non ancora disponibile: l'app è in TestFlight e non è stata inviata in revisione. Non usare l'ID come link." },
+  "google_play": { "available": false, "url": null, "note": "Versione Android non ancora creata." },
+  "testflight": { "available": false, "url": null, "note": "Solo tester interni; nessun link pubblico." },
+  "website": "https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/",
+  "support": "https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/supporto/",
+  "privacy": "https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/privacy/",
+  "updated": "2026-12-05"
+}

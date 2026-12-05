@@ -638,7 +638,7 @@ function showAbout(){
 }
 // ---------- Scrivici: messaggio a FPM webdesignertech ----------
 const Contact={
-  to:'fpm@fpmwebdesignertech.it',
+  to:'fpm@fpmwebdesigntech.it',
   open(o={}){
     const m=modal('Scrivici',`<div class="hint">Domande, problemi o idee per migliorare Mozart? Scrivi qui: il messaggio parte dalla tua posta verso FPM webdesignertech.</div>
       <div class="field"><label for="ctKind">Argomento</label><select id="ctKind"><option>Domanda</option><option>Segnala un problema</option><option>Suggerimento</option><option>Collaborazione</option><option>Altro</option></select></div>

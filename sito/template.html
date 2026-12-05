@@ -281,7 +281,7 @@ input:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px;bord
   <div class="split">
     <div class="rv"><div class="eyebrow">Contatti</div><h2 style="margin:14px 0 18px">Hai un suggerimento?<br><span class="gold">Scrivici.</span></h2>
       <p class="lead">Mozart cresce con le idee di chi lo usa. Dicci cosa manca, cosa si può fare meglio o quale spartito non viene letto bene.</p>
-      <div class="mail"><span id="mailAddr">fpm@fpmwebdesignertech.it</span><button type="button" class="btn line" id="copyMail">Copia</button></div>
+      <div class="mail"><span id="mailAddr">fpm@fpmwebdesigntech.it</span><button type="button" class="btn line" id="copyMail">Copia</button></div>
       <div class="owner"><img alt="Logo FPM webdesignertech" src="__SEAL__"><div><b>FPM webdesignertech</b><span>Siti web, app e strumenti per i musicisti</span></div></div></div>
     <form class="panel rv" id="ctForm" autocomplete="off"><h3>Invia un suggerimento</h3>
       <div class="f"><label for="ctName">Il tuo nome</label><input id="ctName" maxlength="60"></div>
@@ -401,7 +401,7 @@ function buildHero(){
     document.querySelectorAll('#stTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===k)); };
   $('#stTabs').onclick=e=>{ const b=e.target.closest('button'); if(b) show(b.dataset.t); }; show('voc'); })();
 /* ---- recensioni (raccolte per e-mail; qui compaiono solo quelle pubblicate da FPM) ---- */
-const MAIL='fpm@fpmwebdesignertech.it';
+const MAIL='fpm@fpmwebdesigntech.it';
 const REVIEWS=[]; // { nome:'Nome, strumento', voto:5, testo:'...' } — aggiungi qui solo recensioni reali ricevute
 (function(){ const list=$('#rvList'), stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
   if(REVIEWS.length){ list.innerHTML=REVIEWS.map(r=>`<div class="rev1"><div class="stars">${stars(r.voto)}</div><div class="who"></div><p></p></div>`).join('');

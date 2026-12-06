@@ -9,7 +9,7 @@ on:
     paths: ['store/android/BUILD_TRIGGER.txt']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: mozart-android-play
   cancel-in-progress: false
@@ -51,3 +51,13 @@ jobs:
           name: Mozart-Android-aab
           path: mozart-android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
+      # File pronto da scaricare (nome semplice) nella pagina "Releases" del repository
+      - name: Pubblica Mozart-GooglePlay.aab
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mozart-android/app/build/outputs/bundle/release/app-release.aab Mozart-GooglePlay.aab
+          gh release delete android-play --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create android-play Mozart-GooglePlay.aab --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Mozart per Google Play (.aab firmato)" \
+            --notes "Pacchetto firmato da caricare su Google Play. Commit ${GITHUB_SHA::7}, corsa n. ${GITHUB_RUN_NUMBER}."

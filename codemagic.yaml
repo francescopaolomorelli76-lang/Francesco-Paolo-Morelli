@@ -96,21 +96,14 @@ workflows:
       # (Team settings › Integrations › Developer Portal).
       app_store_connect: MangaVox ASC
     environment:
-      flutter: stable
+      flutter: 3.47.9
       xcode: latest
       cocoapods: default
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.morelli.mangaVox
-      vars:
-        # "Apple ID" numerico dell'app: App Store Connect › App › Informazioni app
-        APP_STORE_APPLE_ID: 0000000000
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: claude/offline-translation-app-32rsjv
-          include: true
+    # Si avvia a mano (Start new build): così una modifica non manda per
+    # sbaglio una nuova versione ai tester.
     scripts:
       - name: Firma del progetto Xcode
         script: xcode-project use-profiles
@@ -124,7 +117,8 @@ workflows:
         script: flutter test
       - name: Compila IPA
         script: |
-          BUILD=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0) + 1))
+          # Numero di build sempre crescente (anno mese giorno ora minuti).
+          BUILD=$(date -u +%y%m%d%H%M)
           flutter build ipa --release \
             --build-number=$BUILD \
             --export-options-plist=/Users/builder/export_options.plist

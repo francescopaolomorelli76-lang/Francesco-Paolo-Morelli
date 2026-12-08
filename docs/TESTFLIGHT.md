@@ -11,7 +11,6 @@ L'app viene compilata su un Mac nel cloud (Codemagic) e arriva sull'iPhone trami
 2. Piattaforma **iOS**, nome **Manga Vox** (se è già preso: "Manga Vox Traduttore"), lingua principale **Italiano**.
 3. **Bundle ID**: se non è nell'elenco, crealo su https://developer.apple.com/account/resources/identifiers con il valore `com.morelli.mangaVox`.
 4. SKU: `mangavox`. Crea.
-5. In **Informazioni app** copia l'**Apple ID** (un numero di 10 cifre): servirà al passo 4.
 
 ## 3. Chiave API per Codemagic
 1. App Store Connect › **Utenti e accesso** › **Integrazioni** › **App Store Connect API** › **+**.
@@ -23,7 +22,6 @@ L'app viene compilata su un Mac nel cloud (Codemagic) e arriva sull'iPhone trami
 2. **Add application** › GitHub › repository `Francesco-Paolo-Morelli` › tipo **Flutter App**, configurazione **codemagic.yaml**.
 3. **Team settings › Integrations › Developer Portal › Connect**: nome `MangaVox ASC`, poi Issuer ID, Key ID e file `.p8`.
 4. **Team settings › Code signing identities › iOS certificates › Generate certificate** (tipo *Apple Distribution*), poi **iOS provisioning profiles › Fetch profiles** (tipo *App Store*, bundle `com.morelli.mangaVox`).
-5. Nel file `codemagic.yaml` sostituisci `0000000000` con l'Apple ID dell'app (passo 2.5), oppure chiedi a Claude di farlo.
 
 ## 5. Compila
 Nell'app su Codemagic premi **Start new build**, branch `claude/offline-translation-app-32rsjv`, workflow **iOS → TestFlight**. Ci vogliono circa 20–30 minuti. Se fallisce, scarica il log e incollalo a Claude.

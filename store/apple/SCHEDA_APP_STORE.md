@@ -7,8 +7,8 @@ Titolare: FP Morelli — Web Design Tech · Prezzo deciso dal proprietario: **19
 - **Bundle ID**: `com.morelli.mozart.LRL5GY5VG3` (quello registrato nella scheda App Store Connect) · **SKU**: `MOZART-001` · lingua principale: Italiano
 - **Categoria**: Musica (secondaria: Produttività) · **Classificazione età**: 4+ (nessun contenuto sensibile; l'app può aprire pagine web per cercare canzoni → rispondere al questionario con onestà)
 - **Parole chiave** (100): spartiti,leggio,pdf,coro,cantanti,pianoforte,accordi,metronomo,annotazioni,musica,canto,lirica
-- **URL assistenza**: https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/supporto/
-- **URL privacy**: https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/privacy/
+- **URL assistenza**: https://francescopaolomorelli76-lang.github.io/Francesco-Paolo-Morelli/mozart/supporto/
+- **URL privacy**: https://francescopaolomorelli76-lang.github.io/Francesco-Paolo-Morelli/mozart/privacy/
 - **Copyright**: © 2026 FP Morelli — Web Design Tech
 
 ## Testo promozionale (170)

@@ -7,8 +7,8 @@ Titolare: FP Morelli — Web Design Tech · Pacchetto: `com.morelli.mozart` · V
 - **Categoria**: Musica e audio (in alternativa: Produttività)
 - **Tipo**: App a pagamento, **19,99 €** una sola volta (nessun acquisto in-app, nessuna pubblicità). Attenzione: su Google Play un'app a pagamento non può diventare gratuita in seguito; serve un profilo pagamenti/commerciante nella Console.
 - **E-mail di contatto**: fpm@fpmwebdesigntech.it
-- **Sito**: https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/
-- **Informativa privacy (URL)**: https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/privacy/
+- **Sito**: https://francescopaolomorelli76-lang.github.io/Francesco-Paolo-Morelli/
+- **Informativa privacy (URL)**: https://francescopaolomorelli76-lang.github.io/Francesco-Paolo-Morelli/mozart/privacy/
 - **Lingua principale**: Italiano (aggiungere Inglese se si vuole)
 
 ## Descrizione completa (max 4000)

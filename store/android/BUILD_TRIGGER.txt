@@ -1,3 +1,4 @@
 terzo pacchetto Google Play: file aab nella pagina Releases (2026-12-06)
 quarto pacchetto Google Play: target API 36, AGP 8.9.1 (2026-12-07)
 2026-12-16 14:08 CET - Build Android Mozart: barre Annota (9173154)
+2026-12-16 14:21 CET - Build Android Mozart senza avviso di aggiornamento (41a6f0b)

@@ -25,6 +25,12 @@ import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
+import androidx.activity.result.IntentSenderRequest
+import com.google.android.play.core.appupdate.AppUpdateInfo
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.UpdateAvailability
 import java.io.File
 import java.io.FileOutputStream
 
@@ -48,6 +54,21 @@ class MainActivity : AppCompatActivity() {
         } else null
         fileCallback?.onReceiveValue(result)
         fileCallback = null
+    }
+
+    // Aggiornamento in app (Google Play): l'app chiede a Play se esiste una versione nuova; l'utente decide col pulsante "Aggiorna"
+    private var updateInfo: AppUpdateInfo? = null
+    private val updateLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+
+    private fun checkUpdate() {
+        try {
+            AppUpdateManagerFactory.create(this).appUpdateInfo
+                .addOnSuccessListener { info ->
+                    updateInfo = if (info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+                        info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) info else null
+                }
+                .addOnFailureListener { updateInfo = null }
+        } catch (_: Exception) { updateInfo = null }
     }
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -137,11 +158,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+        checkUpdate()
         web.loadUrl("https://appassets.androidplatform.net/assets/web/index.html")
     }
 
     override fun onPause() { super.onPause(); web.onPause() }
-    override fun onResume() { super.onResume(); web.onResume() }
+    override fun onResume() { super.onResume(); web.onResume(); checkUpdate() }
 
     /** Ponte per salvare/condividere file (backup, PDF annotati), tenere lo schermo acceso e scrivere a FPM. */
     inner class Bridge {
@@ -167,6 +189,21 @@ class MainActivity : AppCompatActivity() {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 startActivity(Intent.createChooser(send, null))
+            }
+        }
+
+        @JavascriptInterface fun updateAvailable(): Boolean = updateInfo != null
+
+        @JavascriptInterface fun startUpdate() {
+            runOnUiThread {
+                val info = updateInfo ?: return@runOnUiThread
+                try {
+                    AppUpdateManagerFactory.create(this@MainActivity).startUpdateFlowForResult(
+                        info, updateLauncher, AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build())
+                } catch (_: Exception) {
+                    // se Play non risponde, apre la pagina di Mozart sul Play Store
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))) } catch (_: Exception) {}
+                }
             }
         }
 

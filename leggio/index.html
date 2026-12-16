@@ -7685,6 +7685,18 @@ if(window.MOZART_STORE) document.body.classList.add('store');
     };
     window.shareFile = async (blob,name)=>{ try{ await MozartNative.shareBlob(blob,name); return true; }catch(e){ toast('Condivisione non riuscita'); return false; } };
     window.offerDownload = (blob,name)=>{ MozartNative.shareBlob(blob,name).catch(()=>toast('Salvataggio non riuscito')); };
+    // Avviso di aggiornamento (Google Play): compare solo se Play dice che c'è una versione nuova; "Più tardi" lo chiude.
+    if(A.updateAvailable){
+      let shown=false, dismissed=false;
+      const chk=()=>{ if(shown||dismissed) return; let ok=false; try{ ok=A.updateAvailable(); }catch(e){} if(!ok) return; shown=true;
+        const d=document.createElement('div'); d.id='updBanner';
+        d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top,0px));z-index:9999;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 20px);padding:10px 14px;border-radius:16px;background:rgba(14,12,9,.96);border:1px solid #d6a84e;box-shadow:0 8px 24px rgba(0,0,0,.55);color:#f3e6c4;font:600 14px system-ui,sans-serif';
+        d.innerHTML='<span>È disponibile un aggiornamento di Mozart</span><button type="button" id="updGo" style="border:0;border-radius:12px;padding:9px 16px;font:700 14px system-ui,sans-serif;background:linear-gradient(#f0c866,#c9962e);color:#1a1408">Aggiorna</button><button type="button" id="updLater" style="border:1px solid #6b5522;border-radius:12px;padding:9px 14px;font:600 14px system-ui,sans-serif;background:transparent;color:#d6a84e">Più tardi</button>';
+        document.body.appendChild(d);
+        d.querySelector('#updGo').onclick=()=>{ try{ A.startUpdate(); }catch(e){} d.remove(); shown=false; };
+        d.querySelector('#updLater').onclick=()=>{ dismissed=true; d.remove(); }; };
+      [3500,9000,20000].forEach(t=>setTimeout(chk,t));
+    }
     document.documentElement.classList.add('in-app'); document.documentElement.classList.add('android');
     return;
   }

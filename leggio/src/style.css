@@ -697,6 +697,6 @@ body:not(.immersive) #fsTimer{display:none}
 .pB{flex:none;display:flex}.pB button{flex:1;height:24px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--gold-hi);font-size:16px;line-height:1;font-weight:700;padding:0;min-width:0}.pB .pOr{border-left:1px solid var(--line)}
 .pGrip{width:48px}.pGrip .pSz{border:0;height:24px}
 .v>.pGrip{width:100%;flex-direction:row}.v>.pGrip .pB{width:84px}.v>.pGrip .pB button{height:100%;border-top:0}.v>.pGrip .pB .pSz{border-left:1px solid var(--line)}
-#annoTools .presetScroll,#annoTools .toolFixed{touch-action:pan-x pan-y}
+#annoTools .presetScroll,#annoTools .toolFixed{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .v>.pGrip .pB .pSz{width:auto}.v>.pGrip .pB button{flex:1}
 html.android [data-act="midi"]{display:none!important}

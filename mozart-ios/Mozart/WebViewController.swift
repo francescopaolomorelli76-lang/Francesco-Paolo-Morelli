@@ -162,6 +162,25 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
                     replyHandler(["name": resp?.suggestedFilename ?? "", "mime": resp?.mimeType ?? "", "data": data.base64EncodedString()], nil)
                 }
             }.resume()
+        case "checkUpdate":
+            // chiede ad Apple la versione pubblicata (nessun dato dell'utente); se non risponde l'app non mostra nulla
+            let current = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0"
+            guard let url = URL(string: "https://itunes.apple.com/lookup?id=6841934496&country=it") else { replyHandler(nil, "indirizzo non valido"); return }
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 10
+            req.cachePolicy = .reloadIgnoringLocalCacheData
+            URLSession.shared.dataTask(with: req) { data, _, _ in
+                DispatchQueue.main.async {
+                    guard let data = data,
+                          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          let list = obj["results"] as? [[String: Any]], let first = list.first,
+                          let store = first["version"] as? String else { replyHandler(nil, "nessuna risposta"); return }
+                    replyHandler(["store": store, "current": current], nil)
+                }
+            }.resume()
+        case "openStore":
+            if let u = URL(string: "itms-apps://apps.apple.com/app/id6841934496") { UIApplication.shared.open(u) { ok in replyHandler(ok, nil) } }
+            else { replyHandler(nil, "indirizzo non valido") }
         case "midiStatus":
             midi?.connectAll()
             replyHandler(midi?.names() ?? [], nil)

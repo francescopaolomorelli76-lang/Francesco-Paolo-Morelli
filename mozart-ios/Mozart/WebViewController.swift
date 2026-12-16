@@ -12,10 +12,6 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
     private var loaded = false
     private var uploads: [String: (name: String, data: Data)] = [:]
     private var midi: MidiBridge?
-    private var host: SecureHost?
-    private let cover = UIView()
-    static let secureKey = "mozart.secure"
-    private var secureOn: Bool { UserDefaults.standard.object(forKey: Self.secureKey) as? Bool ?? true }
     fileprivate var scanReply: ((Any?, String?) -> Void)?
 
     override var prefersStatusBarHidden: Bool { true }
@@ -44,37 +40,14 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         webView.scrollView.maximumZoomScale = 1
         webView.allowsLinkPreview = false
         if #available(iOS 16.4, *) { webView.isInspectable = true }
-        let h = SecureHost()
-        h.content.addSubview(webView)
-        webView.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            webView.topAnchor.constraint(equalTo: h.content.topAnchor), webView.bottomAnchor.constraint(equalTo: h.content.bottomAnchor),
-            webView.leadingAnchor.constraint(equalTo: h.content.leadingAnchor), webView.trailingAnchor.constraint(equalTo: h.content.trailingAnchor)])
-        h.secure = secureOn
-        host = h
-        view = h
+        view = webView
     }
-
-    // MARK: protezione schermate (screenshot e registrazione)
-    private func applySecure() {
-        host?.secure = secureOn
-        cover.isHidden = !(secureOn && UIScreen.main.isCaptured)
-    }
-    @objc private func captureChanged() { applySecure() }
-    @objc private func userTookScreenshot() {
-        if secureOn { webView.evaluateJavaScript("window.toast&&toast('Le schermate di Mozart sono protette: lo screenshot risulta nero',3200)", completionHandler: nil) }
-    }
-
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        UserDefaults.standard.removeObject(forKey: "mozart.secure")
         webView.load(URLRequest(url: URL(string: "\(AppSchemeHandler.scheme)://localhost/index.html")!))
         midi = MidiBridge(web: webView)
-        cover.backgroundColor = .black; cover.isHidden = true; cover.frame = view.bounds
-        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]; view.addSubview(cover)
-        NotificationCenter.default.addObserver(self, selector: #selector(captureChanged), name: UIScreen.capturedDidChangeNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(userTookScreenshot), name: UIApplication.userDidTakeScreenshotNotification, object: nil)
-        applySecure()
         NotificationCenter.default.addObserver(self, selector: #selector(lowMemory), name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
     }
     // il sistema chiede memoria: la pagina salva e libera le immagini in cache
@@ -189,6 +162,25 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
                     replyHandler(["name": resp?.suggestedFilename ?? "", "mime": resp?.mimeType ?? "", "data": data.base64EncodedString()], nil)
                 }
             }.resume()
+        case "checkUpdate":
+            // chiede ad Apple la versione pubblicata (nessun dato dell'utente); se non risponde l'app non mostra nulla
+            let current = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0"
+            guard let url = URL(string: "https://itunes.apple.com/lookup?id=6841934496&country=it") else { replyHandler(nil, "indirizzo non valido"); return }
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 10
+            req.cachePolicy = .reloadIgnoringLocalCacheData
+            URLSession.shared.dataTask(with: req) { data, _, _ in
+                DispatchQueue.main.async {
+                    guard let data = data,
+                          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          let list = obj["results"] as? [[String: Any]], let first = list.first,
+                          let store = first["version"] as? String else { replyHandler(nil, "nessuna risposta"); return }
+                    replyHandler(["store": store, "current": current], nil)
+                }
+            }.resume()
+        case "openStore":
+            if let u = URL(string: "itms-apps://apps.apple.com/app/id6841934496") { UIApplication.shared.open(u) { ok in replyHandler(ok, nil) } }
+            else { replyHandler(nil, "indirizzo non valido") }
         case "midiStatus":
             midi?.connectAll()
             replyHandler(midi?.names() ?? [], nil)
@@ -200,11 +192,6 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         case "keepAwake":
             UIApplication.shared.isIdleTimerDisabled = (body["on"] as? Bool) ?? true
             replyHandler(true, nil)
-        case "setSecure":
-            UserDefaults.standard.set((body["on"] as? Bool) ?? true, forKey: Self.secureKey)
-            applySecure(); replyHandler(secureOn, nil)
-        case "getSecure":
-            replyHandler(secureOn, nil)
         case "mail":
             let to = (body["to"] as? String) ?? "fpm@fpmwebdesigntech.it"
             let subject = (body["subject"] as? String) ?? "Mozart"

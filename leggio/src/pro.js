@@ -1,5 +1,5 @@
 // ============ Moduli professionali: pedaliera (23), tutorial e manuale (19), condividi (20), versioni (18), spettacolo (28) ============
-const APP_URL='https://francescopaolomorelli76-lang.github.io/francesco-paolo-morelli/mozart/';
+const APP_URL='https://francescopaolomorelli76-lang.github.io/Francesco-Paolo-Morelli/mozart/';
 const _typing=e=>e.target&&e.target.matches&&(e.target.matches('input,textarea,select')||e.target.isContentEditable);
 
 // ---------- 23 · Pedaliera e tastiere Bluetooth: comandi personalizzabili, prova, niente cambi doppi ----------

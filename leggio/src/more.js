@@ -261,6 +261,7 @@ const ChordSheet = {
     const up=()=>{ const s=this.stats($('#csX').value); $('#csI').textContent=s.chords?`Trovate ${s.chords} righe di accordi su ${s.lines}.`:'Non vedo righe di accordi: va bene lo stesso, si importa come testo.'; }; $('#csX').oninput=up; up();
     m.querySelector('[data-no]').onclick=closeLayers; m.querySelector('[data-go]').onclick=()=>{ const x=$('#csX').value; if(!x.trim()) return toast('Incolla prima il testo'); closeLayers(); this.import(x,$('#csT').value); }; },
 };
+//#STORE-CUT-START
 (function(){ // WebImport: pagine con testo e accordi
   const g0=WebImport.go, o0=WebImport.open;
   WebImport.open=function(){ const r=o0.apply(this,arguments); const f=$('.modal .mFoot'); if(f&&!$('#wiChord')){ const b=document.createElement('button'); b.className='ghostBtn'; b.id='wiChord'; b.textContent='🎸 Testo e accordi'; b.onclick=()=>ChordSheet.ask(''); f.insertBefore(b,f.firstChild); } return r; };
@@ -273,6 +274,7 @@ const ChordSheet = {
     }catch(e){ busy(); }
     if(!handled) return g0.call(this,raw); };
 })();
+//#STORE-CUT-END
 
 // ---------- Barra di Annota: più scura, con il nome sotto ogni icona e una guida ----------
 const ANNO_LBL={hand:'Dito',stamps:'Segni',ruler:'Righello',lasso:'Lazo',text:'Testo',lyric:'Sillabe',trad:'Pronuncia',peek:'Parola',chords:'Accordi',eraser:'Gomma',clear:'Pulisci',gif:'GIF',layers:'Livelli',help:'Aiuto'};
@@ -291,11 +293,12 @@ Anno.guide=function(){ closeLayers();
 (function(){ const b0=Anno.buildBar; Anno.buildBar=function(){ const r=b0.apply(this,arguments); try{ Anno.labelBar(); }catch(e){} return r; };
   const e0=Anno.enter; Anno.enter=function(){ const r=e0.apply(this,arguments); if(ST.annotate&&ST.settings.annoGuide!==false&&(ST.settings.annoGuideN||0)<3){ ST.settings.annoGuideN=(ST.settings.annoGuideN||0)+1; saveSettings(); setTimeout(()=>{ if(ST.annotate&&!document.querySelector('.modal')) Anno.guide(); },500); } return r; }; })();
 
-// ============ Canto pop: testi e accordi da accordiespartiti.it (e da testo incollato) ============
+// ============ Brani pop: testi e accordi (ricerca su sito e testo incollato) ============
 const IT_ROOT=['DO','RE','MI','FA','SOL','LA','SI'], EN_ROOT=['C','D','E','F','G','A','B'], ROOT_PC=[0,2,4,5,7,9,11];
 const CH_RE=/^(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|[A-G])(#|b|♯|♭)?((?:m(?!aj)|min|maj|M|dim|aug|sus\d*|add\d*|[+\-°ø]|\d+|\/\d+[+\-]?|[#b♯♭]\d+|\([^)]*\))*)(?:\/(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|[A-G])(#|b|♯|♭)?)?$/;
 ChordSheet.isChordLine=function(l){ const t=l.trim().split(/\s+/).filter(Boolean); if(!t.length||t.length>24) return false;
   const n=t.filter(x=>CH_RE.test(x.replace(/[|]/g,''))||/^[|%x\-–:]+\d*$/.test(x)||/^x\d+$/i.test(x)).length; const real=t.filter(x=>CH_RE.test(x.replace(/[|]/g,''))).length; return real>=1&&n>=Math.ceil(t.length*.7); };
+//#STORE-CUT-START
 const PopSong = {
   names:'orig', shift:0, mode:'both', size:100, title:'', artist:'', raw:'', results:[],
   slugArtist(u){ const m=String(u).match(/accordi\/[^/]+\/([^/]+)\//); return m?m[1].split('-').reverse().map(w=>w[0].toUpperCase()+w.slice(1)).join(' '):''; },
@@ -362,3 +365,4 @@ ACTIONS.pop=()=>{ closeSides(); PopSong.open(); };
 (function(){ const r0=Singers.render, o0=Singers.open;
   Singers.open=async function(){ const r=await o0.apply(this,arguments); const t=$('#sgTabs'); if(t&&!t.querySelector('[data-t="pop"]')){ const b=document.createElement('button'); b.dataset.t='pop'; b.textContent='Canto pop'; t.appendChild(b); } return r; };
   Singers.render=function(){ if(this.tab==='pop'){ closeLayers(); this.tab='voc'; PopSong.open(); return; } return r0.apply(this,arguments); }; })();
+//#STORE-CUT-END

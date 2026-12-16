@@ -1,0 +1,5 @@
+Screenshot App Store — Mozart 1.0
+iPad 13" (2064x2752): ipad-1 … ipad-5  -> catture reali dall'iPad di Francesco (schermata iniziale, annotazione con forme, Per Cantanti, Migliora pagina, simboli musicali).
+   NOTA: i file ricevuti in chat erano ridotti (1499x2000) e sono stati portati a 2064x2752: sono leggermente meno nitidi.
+   Per la massima qualità: sostituirli con gli originali dell'iPad (AirDrop -> Mac), che hanno già la misura giusta.
+iPhone 6,9" (1320x2868): iphone-1 … iphone-3 -> generati dall'app (versione Store) con le misure dello schermo.

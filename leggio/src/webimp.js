@@ -1,3 +1,4 @@
+//#STORE-CUT-START
 // ============ Importa dal web: PDF o immagine da un link, oppure scegli un PDF in una pagina web ============
 // Nell'app il download passa da iOS (nessun blocco dei siti); nel browser funziona se il sito lo consente.
 const WebImport = {
@@ -46,3 +47,4 @@ const WebImport = {
     }catch(e){ busy(); toast((window.MozartNative&&MozartNative.download)?'Download non riuscito: controlla l\'indirizzo e la connessione':'Il sito non permette il download dal browser: scaricalo e usa Importa → PDF dai File',5200); }
   },
 };
+//#STORE-CUT-END

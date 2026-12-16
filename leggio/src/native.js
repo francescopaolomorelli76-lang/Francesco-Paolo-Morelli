@@ -2,6 +2,17 @@
 // Nell'app (WKWebView) esiste window.webkit.messageHandlers.mozart: condivisione nativa (AirDrop, WhatsApp, File),
 // lettura del testo stampato con Vision di Apple, file aperti da File/AirDrop ("Apri con Mozart").
 (function(){
+  // Riquadro "È disponibile un aggiornamento": Aggiorna / Più tardi. Una sola volta per avvio; "Più tardi" lo chiude.
+  let updDone=false;
+  function mozartUpdateBanner(go){
+    if(updDone||document.getElementById('updBanner')) return; updDone=true;
+    const d=document.createElement('div'); d.id='updBanner';
+    d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top,0px));z-index:9999;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 20px);padding:10px 14px;border-radius:16px;background:rgba(14,12,9,.96);border:1px solid #d6a84e;box-shadow:0 8px 24px rgba(0,0,0,.55);color:#f3e6c4;font:600 14px system-ui,sans-serif';
+    d.innerHTML='<span>È disponibile un aggiornamento di Mozart</span><button type="button" id="updGo" style="border:0;border-radius:12px;padding:9px 16px;font:700 14px system-ui,sans-serif;background:linear-gradient(#f0c866,#c9962e);color:#1a1408">Aggiorna</button><button type="button" id="updLater" style="border:1px solid #6b5522;border-radius:12px;padding:9px 14px;font:600 14px system-ui,sans-serif;background:transparent;color:#d6a84e">Più tardi</button>';
+    document.body.appendChild(d);
+    d.querySelector('#updGo').onclick=()=>{ d.remove(); go(); };
+    d.querySelector('#updLater').onclick=()=>d.remove();
+  }
   const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.mozart;
   if(!h) return;
   const call = msg => h.postMessage(msg);
@@ -22,8 +33,6 @@
     async download(url){ return call({cmd:'download',url}); },
     keepAwake(on){ return call({cmd:'keepAwake',on:!!on}); },
     mail(to,subject,body){ return call({cmd:"mail",to,subject,body}); },
-    setSecure(on){ return call({cmd:"setSecure",on:!!on}); },
-    getSecure(){ return call({cmd:"getSecure"}); },
     // file arrivati da fuori: l'app li serve su mozart://localhost/__inbox/...
     async receive(list){
       for(const f of list){
@@ -42,4 +51,8 @@
   window.shareFile = async (blob,name)=>{ try{ await MozartNative.shareBlob(blob,name); return true; }catch(e){ toast('Condivisione non riuscita'); return false; } };
   window.offerDownload = (blob,name)=>{ MozartNative.shareBlob(blob,name).catch(()=>toast('Salvataggio non riuscito')); };
   document.documentElement.classList.add('in-app');
+  // Avviso di aggiornamento (App Store): l'app chiede ad Apple la versione pubblicata e la confronta con la propria.
+  const vnum=v=>String(v||'0').split('.').map(n=>parseInt(n,10)||0);
+  const newer=(a,b)=>{ const x=vnum(a),y=vnum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)>(y[i]||0); } return false; };
+  setTimeout(()=>{ call({cmd:'checkUpdate'}).then(r=>{ if(r&&r.store&&newer(r.store,r.current)) mozartUpdateBanner(()=>{ call({cmd:'openStore'}).catch(()=>{}); }); }).catch(()=>{}); },3500);
 })();

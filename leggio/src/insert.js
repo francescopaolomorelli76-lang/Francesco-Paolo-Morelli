@@ -12,7 +12,7 @@ const Insert = {
         ${ST.cur.compose?`<button class="srcCard" data-src="creaEdit">${iconSvg('wand')}<b>Modifica lo spartito creato</b><span>Riapri “${esc(ST.cur.title)}” nel compositore.</span></button>`:''}
         <button class="srcCard" data-src="cam">${iconSvg('camera')}<b>Scatta una foto</b><span>Ritaglia la zona, raddrizza e migliora note e dettagli.</span></button>
         <button class="srcCard" data-src="img">${iconSvg('image')}<b>Foto dalla libreria</b><span>Una o più immagini già sull'iPad.</span></button>
-        <button class="srcCard" data-src="web">${iconSvg('file')}<b>Da un link web</b><span>Incolla l'indirizzo di un PDF o di una foto.</span></button>
+        <button class="srcCard" data-src="web">${iconSvg('file')}<b>Da un link</b><span>Incolla il link diretto di un PDF o di una foto.</span></button>
         <button class="srcCard" data-src="pdf">${iconSvg('file')}<b>Da un altro PDF</b><span>Tutte le pagine o solo alcune.</span></button>
         <button class="srcCard" data-src="staff">${iconSvg('staff')}<b>Pentagrammata</b><span>Pagina vuota con 12 righi per scrivere a mano.</span></button>
         <button class="srcCard" data-src="blank">${iconSvg('plusDoc')}<b>Pagina bianca</b><span>Per appunti, testi, diteggiature.</span></button>

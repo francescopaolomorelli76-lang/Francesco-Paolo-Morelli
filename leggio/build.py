@@ -5,7 +5,7 @@
   python3 leggio/build.py --artifact OUT.html   -> versione per l'anteprima su claude.ai
   python3 leggio/build.py --ios DIR             -> contenuto dell'app iPad/iPhone (offline, librerie locali)
 """
-import base64, os, pathlib, shutil, sys
+import base64, os, pathlib, re, shutil, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / "src"
@@ -22,6 +22,12 @@ JS_ORDER = ["diag.js", "store.js", "icons.js", "glyphs.js", "app.js", "anno.js",
             "features.js", "singers.js", "lyrics.js", "pron.js", "uizoom.js", "textbox.js", "fix.js", "finger.js", "stable.js", "extras.js", "piano.js", "clock.js", "words.js", "shapes.js", "compose.js", "tune.js", "dups.js", "info.js", "lyr.js", "langs.js", "palette.js", "tweaks.js", "scan2.js", "scanlive.js", "webimp.js", "more.js", "songbook.js", "pro.js", "canz_data.js", "canzoniere.js", "storebuild.js", "native.js"]
 
 
+# Versione App Store (MOZART_STORE=1, solo iOS): niente ricerche su siti terzi (Canto pop, accordi). Resta solo "Importa da link": l'utente incolla l'indirizzo di un PDF o di una foto.
+STORE_CUT = re.compile(r"//#STORE-CUT-START.*?//#STORE-CUT-END\n?", re.S)
+STORE_BUTTONS = re.compile(r'<button[^>]*data-(?:m|s|src|act)="pop"[^>]*>.*?</button>\s*', re.S)
+STORE_FORBIDDEN = ["accordiespartiti", "PopSong.search", "PopSong.drawBook", 'data-m="pop"', 'data-act="pop"', 'data-s="pop"', "Canto pop", "ChordSheet.fromHtml"]
+
+
 def build(mode: str) -> str:
     logo = "data:image/jpeg;base64," + base64.b64encode(LOGO.read_bytes()).decode()
     # copertina e sigillo: nell'app e sul sito sono file (caricati una volta e messi in cache);
@@ -33,9 +39,15 @@ def build(mode: str) -> str:
         cover, seal = COVER.name, "fpm_seal.webp"
     css = (SRC / "style.css").read_text().replace("__COVER__", cover)
     body = (SRC / "body.html").read_text().replace("__LOGO__", logo).replace("__COVER__", cover).replace("__SEAL__", seal)
-    js = "\n".join((SRC / f).read_text() for f in JS_ORDER).replace("__LOGO__", logo).replace("__COVER__", cover).replace("__SEAL__", seal)
+    store = mode == "ios" and os.environ.get('MOZART_STORE') == '1'
+    order = [g for f in JS_ORDER for g in ((["webimp.js", "store_stub.js"]) if (store and f == "webimp.js") else [f])]
+    js = "\n".join((SRC / f).read_text() for f in order).replace("__LOGO__", logo).replace("__COVER__", cover).replace("__SEAL__", seal)
     ios = mode == "ios"
-    if ios and os.environ.get('MOZART_STORE')=='1': js='window.MOZART_STORE=true;\n'+js
+    if store:
+        js = STORE_BUTTONS.sub("", STORE_CUT.sub("", js))
+        body = STORE_BUTTONS.sub("", body)
+        js = js.replace(" Con “Canto pop e Songbook” cerchi canzoni con accordi e le raccogli in un Songbook con indice.", "").replace("a:'pop'}", "}")
+    if store: js = 'window.MOZART_STORE=true;\n' + js
     fonts = '<link rel="stylesheet" href="lib/fonts.css">' if ios else (
         '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
         f'<link rel="stylesheet" href="{FONTS}">')
@@ -66,6 +78,10 @@ boot();
 """
     if mode == "artifact":
         return head + body + scripts
+    if store:  # controllo: nel pacchetto Store non deve restare nulla delle funzioni da siti terzi
+        found = [w for w in STORE_FORBIDDEN if w in body + scripts]
+        if found:
+            raise SystemExit("MOZART_STORE: trovate tracce di funzioni da siti esterni: " + ", ".join(found))
     return f"""<!doctype html>
 <html lang="it">
 <head>

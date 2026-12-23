@@ -1,1 +1,2 @@
-1.0 (2) fix tocco tutorial
+build 4 · caricamento firmato (chiave Admin temporanea)
+2026-12-16 14:36 CET - Build Mozart iOS 1.0.1 (5), caricamento App Store Connect (9a8f6f1)

@@ -22,11 +22,10 @@ JS_ORDER = ["diag.js", "store.js", "icons.js", "glyphs.js", "app.js", "anno.js",
             "features.js", "singers.js", "lyrics.js", "pron.js", "uizoom.js", "textbox.js", "fix.js", "finger.js", "stable.js", "extras.js", "piano.js", "clock.js", "words.js", "shapes.js", "compose.js", "tune.js", "dups.js", "info.js", "lyr.js", "langs.js", "palette.js", "tweaks.js", "scan2.js", "scanlive.js", "webimp.js", "more.js", "songbook.js", "pro.js", "canz_data.js", "canzoniere.js", "storebuild.js", "native.js"]
 
 
-# Versione App Store (MOZART_STORE=1, solo iOS): il codice che preleva contenuti da siti terzi non entra nel pacchetto.
+# Versione App Store (MOZART_STORE=1, solo iOS): niente ricerche su siti terzi (Canto pop, accordi). Resta solo "Importa da link": l'utente incolla l'indirizzo di un PDF o di una foto.
 STORE_CUT = re.compile(r"//#STORE-CUT-START.*?//#STORE-CUT-END\n?", re.S)
-STORE_BUTTONS = re.compile(r'<button[^>]*data-(?:m|s|src|act)="(?:web|pop)"[^>]*>.*?</button>\s*', re.S)
-STORE_FORBIDDEN = ["accordiespartiti", "WebImport.fixUrl", "PopSong.search", "PopSong.drawBook", 'data-m="pop"', 'data-m="web"',
-                   'data-act="pop"', 'data-act="web"', 'data-src="web"', 'data-s="web"', "Importa dal web", "Canto pop", "drive.google.com", "dropbox.com"]
+STORE_BUTTONS = re.compile(r'<button[^>]*data-(?:m|s|src|act)="pop"[^>]*>.*?</button>\s*', re.S)
+STORE_FORBIDDEN = ["accordiespartiti", "PopSong.search", "PopSong.drawBook", 'data-m="pop"', 'data-act="pop"', 'data-s="pop"', "Canto pop", "ChordSheet.fromHtml"]
 
 
 def build(mode: str) -> str:
@@ -41,7 +40,7 @@ def build(mode: str) -> str:
     css = (SRC / "style.css").read_text().replace("__COVER__", cover)
     body = (SRC / "body.html").read_text().replace("__LOGO__", logo).replace("__COVER__", cover).replace("__SEAL__", seal)
     store = mode == "ios" and os.environ.get('MOZART_STORE') == '1'
-    order = ["store_stub.js" if (store and f == "webimp.js") else f for f in JS_ORDER]
+    order = [g for f in JS_ORDER for g in ((["webimp.js", "store_stub.js"]) if (store and f == "webimp.js") else [f])]
     js = "\n".join((SRC / f).read_text() for f in order).replace("__LOGO__", logo).replace("__COVER__", cover).replace("__SEAL__", seal)
     ios = mode == "ios"
     if store:

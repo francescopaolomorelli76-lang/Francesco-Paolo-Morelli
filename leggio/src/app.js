@@ -441,7 +441,7 @@ function libMenu(el){
     <button class="toolRow" data-m="select">${iconSvg('check')}Seleziona più spartiti</button>
     <button class="toolRow" data-m="import">${iconSvg('file')}Importa PDF</button>
     <button class="toolRow" data-m="scan">${iconSvg('camera')}Scansiona (fotocamera)</button>
-    <button class="toolRow" data-m="web">${iconSvg('file')}Importa dal web</button>
+    <button class="toolRow" data-m="web">${iconSvg('file')}Importa da link</button>
     <button class="toolRow" data-m="crea">${iconSvg('pen')}Crea: scrivi le note</button>
     <button class="toolRow" data-m="dups">${iconSvg('copy')}Trova spartiti doppi</button>
     <button class="toolRow" data-m="tpl">${iconSvg('staff')}Pentagrammata vuota</button>
@@ -538,7 +538,7 @@ function showImportPop(el,above){
     <button class="toolRow" data-m="pdf">${iconSvg('file')}PDF dai File</button>
     <button class="toolRow" data-m="cam">${iconSvg('camera')}Scansione (foto → spartito)</button>
     <button class="toolRow" data-m="img">${iconSvg('image')}Foto dalla libreria</button>
-    <button class="toolRow" data-m="web">${iconSvg('file')}Dal web (link a PDF o foto)</button>
+    <button class="toolRow" data-m="web">${iconSvg('file')}Da un link (PDF o foto)</button>
     <button class="toolRow" data-m="pop">${iconSvg('voice')}Canto pop: testi e accordi</button>
     <div class="eyebrow" style="padding:12px 10px 4px">Aggiungi spartiti</div>
     <button class="toolRow" data-m="crea">${iconSvg('pen')}<b>Crea</b>&nbsp;· scrivi le note</button>

@@ -21,6 +21,10 @@ const Anno = {
 
   init(){
     this.layers=this.layers; this.buildBar();
+    // pagina avanti/indietro sempre a portata di mano mentre annoti
+    const nv=document.createElement('div'); nv.id='annoNav'; nv.className='pill';
+    nv.innerHTML='<button type="button" id="anPrev" aria-label="Pagina precedente">‹</button><span id="anPg">1 / 1</span><button type="button" id="anNext" aria-label="Pagina successiva">›</button>';
+    $('#app').appendChild(nv); $('#anPrev').onclick=()=>prevPage(); $('#anNext').onclick=()=>nextPage();
     const c=inkCanvas;
     c.addEventListener('pointerdown',e=>this.down(e));
     c.addEventListener('pointermove',e=>this.move(e));
@@ -38,11 +42,11 @@ const Anno = {
   enter(){
     if(!ST.cur) return toast('Apri prima uno spartito');
     ST.annotate=true; this.snapshot=histPack(ST.ann); this.hist={};
-    $('#annobar').classList.add('open'); setBars(ST.bars.top,ST.bars.bottom);
+    $('#annobar').classList.add('open'); document.body.classList.add('annoOn'); setBars(ST.bars.top,ST.bars.bottom);
     inkCanvas.style.pointerEvents='auto'; stage.style.cursor='crosshair'; this.buildBar(); updateChrome();
   },
   exit(silent){
-    ST.annotate=false; $('#annobar').classList.remove('open'); inkCanvas.style.pointerEvents='none'; stage.style.cursor='';
+    ST.annotate=false; document.body.classList.remove('annoOn'); $('#annobar').classList.remove('open'); inkCanvas.style.pointerEvents='none'; stage.style.cursor='';
     this.clearSel(); $('#textEntry')?.remove(); closeLayers(); saveAnn(); setBars(true,true); this.redraw();
     if(!silent) toast('Annotazioni salvate');
   },
@@ -90,6 +94,8 @@ const Anno = {
   },
 
   // ---- disegno ----
+  // pressione della penna (Apple Pencil o penna Android) con la sensibilità scelta in Impostazioni (1,0–3,0; normale 1,6)
+  prs(e){ const g=(ST.settings.penSens>0?ST.settings.penSens:1.6); const v=(e.pressure>0?e.pressure:.5); return +clamp(Math.pow(Math.min(1,v),.7)*g*.62,.02,1).toFixed(3); },
   pt(e){ const r=inkCanvas.getBoundingClientRect(); return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height, e.pressure||.5]; },
   push(){ const h=this.hist[ST.page]=this.hist[ST.page]||{u:[],r:[]}; h.u.push(histPack(this.strokes)); if(h.u.length>40)h.u.shift(); h.r=[]; },
   undo(){ const h=this.hist[ST.page]; if(!h||!h.u.length) return; h.r.push(histPack(this.strokes)); this.strokes=histUnpack(h.u.pop()); this.clearSel(); this.redraw(); saveAnn(); this.buildBar(); },
@@ -119,7 +125,7 @@ const Anno = {
     if(pr.k==='stamp'){ this.live={t:'stamp',g:pr.g,x:p[0],y:p[1],size:pr.size*.0016*((ST.cur&&ST.cur.style&&ST.cur.style.stampK)||1),color:pr.color,alpha:pr.alpha,layer:this.layer}; this.redraw(); return; }
     if(pr.k==='shape'){ this.live={t:'shape',shape:pr.shape,a:[p[0],p[1]],b:[p[0],p[1]],w:this.W(pr),color:pr.color,alpha:pr.alpha,layer:this.layer}; return; }
     const pen=e.pointerType==='pen'&&pr.k==='pen';
-    this.live={t:pr.k,color:pr.k==='mask'?'#ffffff':pr.color,alpha:pr.alpha,w:this.W(pr),pts:[pen?[p[0],p[1],+(e.pressure||.5).toFixed(3)]:[p[0],p[1]]],layer:this.layer};
+    this.live={t:pr.k,color:pr.k==='mask'?'#ffffff':pr.color,alpha:pr.alpha,w:this.W(pr),pts:[pen?[p[0],p[1],this.prs(e)]:[p[0],p[1]]],layer:this.layer};
     if(pen) this.live.pr=1;
     if(pr.k==='hl'&&pr.rainbow) this.live.rainbow=1;
   },
@@ -146,7 +152,7 @@ const Anno = {
     if(L.t==='shape'){ L.b=[p[0],p[1]]; this.frame(); return; }
     if(L.t==='reshape'){ const s=this.strokes[L.idx]; if(s) s[L.end]=[p[0],p[1]]; this.frame(); return; }
     if(this.ruler){ L.pts=[L.pts[0],[p[0],p[1]]]; }
-    else for(const ev of evs){ const q=this.pt(ev); const last=L.pts[L.pts.length-1]; if(Math.hypot(q[0]-last[0],q[1]-last[1])>.0009) L.pts.push(L.pr?[q[0],q[1],+(ev.pressure||.5).toFixed(3)]:[q[0],q[1]]); }
+    else for(const ev of evs){ const q=this.pt(ev); const last=L.pts[L.pts.length-1]; if(Math.hypot(q[0]-last[0],q[1]-last[1])>(L.pr?.0004:.0009)) L.pts.push(L.pr?[q[0],q[1],this.prs(ev)]:[q[0],q[1]]); }
     this.frame();
   },
   hover(e){ let d=$('#penHover'); if(!d){ d=document.createElement('div'); d.id='penHover'; $('#app').appendChild(d); }
@@ -169,9 +175,13 @@ const Anno = {
     if((L.t==='pen'||L.t==='hl'||L.t==='mask') && L.pts.length===1) L.pts.push([L.pts[0][0]+.0005,L.pts[0][1]+.0005]);
     this.push(); this.strokes.push(L); this.redraw(); saveAnn(); this.buildBar();
   },
+  // Gomma: su penna, evidenziatore e correttore cancella SOLO il pezzo toccato (il tratto si divide); forme, testi e segni si tolgono interi
   erase(p){
     const r=.014, arr=this.strokes; let changed=false;
-    for(let i=arr.length-1;i>=0;i--){ const s=arr[i]; if((s.layer||0)!==this.layer) continue; if(hitStroke(s,p[0],p[1],r)){ arr.splice(i,1); changed=true; } }
+    for(let i=arr.length-1;i>=0;i--){ const s=arr[i]; if((s.layer||0)!==this.layer) continue; if(!hitStroke(s,p[0],p[1],r)) continue;
+      if((s.t==='pen'||s.t==='hl'||s.t==='mask')&&s.pts&&s.pts.length>1){ const parts=eraseParts(s,p,r+(s.w||0)/2); arr.splice(i,1,...parts); }
+      else arr.splice(i,1);
+      changed=true; }
     if(changed){ this.live.hit=true; this.redraw(); }
   },
   textAt(p){
@@ -383,6 +393,17 @@ function hitStroke(s,x,y,r){
   const pts=strokePts(s);
   for(let i=0;i<pts.length-1;i++) if(segDist(x,y,pts[i],pts[i+1])<r+(s.w||0)/2) return true;
   return pts.length===1 && Math.hypot(pts[0][0]-x,pts[0][1]-y)<r;
+}
+// divide un tratto in pezzi: restano solo i punti lontani dalla gomma (il tratto viene prima infittito, così anche le linee dritte si tagliano nel punto giusto)
+function eraseParts(s,p,r){
+  const pts=s.pts, dense=[]; const step=Math.max(.002,r*.5);
+  for(let i=0;i<pts.length;i++){ const a=pts[i]; dense.push(a); const b=pts[i+1]; if(!b) break;
+    const d=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.floor(d/step);
+    for(let k=1;k<=n;k++){ const t=k/(n+1); dense.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a.length>2&&b.length>2?a[2]+(b[2]-a[2])*t:undefined].filter(v=>v!==undefined)); } }
+  const parts=[]; let cur=[];
+  const flush=()=>{ if(cur.length>1){ const c=JSON.parse(JSON.stringify(s)); c.pts=cur; parts.push(c); } cur=[]; };
+  for(const q of dense){ if(Math.hypot(q[0]-p[0],q[1]-p[1])<r) flush(); else cur.push(q); }
+  flush(); return parts;
 }
 function segDist(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const l=dx*dx+dy*dy;let t=l?((x-a[0])*dx+(y-a[1])*dy)/l:0;t=clamp(t,0,1);return Math.hypot(x-(a[0]+t*dx),y-(a[1]+t*dy))}
 function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))c=!c}return c}

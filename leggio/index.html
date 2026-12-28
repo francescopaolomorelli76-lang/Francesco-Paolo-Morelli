@@ -684,10 +684,10 @@ body.topOn #miniClock{opacity:0;pointer-events:none}
 body:not(.immersive) #fsTimer{display:none}
 
 /* barra di Annota: nome sotto le icone e guida */
-#annobar.lbl .atool{display:grid;grid-template-rows:auto auto;align-content:center;justify-items:center;gap:3px}
-#annobar.lbl .atool::after{content:attr(data-lbl);font-size:9.5px;font-weight:600;letter-spacing:.01em;line-height:1;color:var(--text);opacity:.9;white-space:nowrap}
-#annobar.lbl .toolFixed .atool{height:60px!important;width:54px!important}
-#annobar .atool{color:var(--gold-hi)}
+#annobar.lbl .atool,#annobar.lbl+#annoTools .atool{display:grid;grid-template-rows:auto auto;align-content:center;justify-items:center;gap:3px}
+#annobar.lbl .atool::after,#annobar.lbl+#annoTools .atool::after{content:attr(data-lbl);font-size:9.5px;font-weight:600;letter-spacing:.01em;line-height:1;color:var(--text);opacity:.9;white-space:nowrap}
+#annobar.lbl .toolFixed .atool,#annobar.lbl+#annoTools .toolFixed .atool{height:60px!important;width:54px!important}
+#annobar .atool,#annoTools .atool{color:var(--gold-hi)}
 .guideGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}@media(max-width:620px){.guideGrid{grid-template-columns:1fr}}
 .gRow{display:flex;gap:12px;align-items:flex-start}.gRow b{font-size:15px}.gRow p{margin:2px 0 0;color:var(--muted);font-size:13.5px;line-height:1.35}
 .gIc{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(214,168,78,.14);color:var(--gold-hi)}.gIc svg{width:22px;height:22px}
@@ -1891,8 +1891,10 @@ function showSettings(){
     <div class="field"><label>Dimensione di pannelli e finestre (anche pizzicando con due dita)</label><div class="seg" id="setUiz">${[[.8,'Piccola'],[1,'Normale'],[1.2,'Grande'],[1.45,'Molto grande']].map(([v,l])=>`<button data-z="${v}" class="${Math.abs((s.uiz||1)-v)<.04?'on':''}">${l}</button>`).join('')}</div></div>
     <div class="toolRow" style="width:100%"><span style="flex:1"><b>Registro diagnostico</b><br><small style="color:var(--muted)">Errori registrati su questo dispositivo, da inviare solo se vuoi</small></span><button class="ghostBtn" id="setDiag">Apri</button></div>
     <div class="eyebrow" style="margin-top:6px">Barra di Annota</div>
-    <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.86)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.86)*100)}" style="--v:${((s.annoBarA??.86)*100-30)/70*100}%"></div>
+    <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.5)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.5)*100)}" style="--v:${((s.annoBarA??.5)*100-30)/70*100}%"></div>
     ${switchRow('setLbl','Nome sotto ogni icona',s.annoLabels!==false,'Così le funzioni si capiscono al volo.')}
+    ${switchRow('setMv','Barre spostabili e rimpicciolibili',s.annoMove!==false,'Trascina la maniglia dorata per spostarle (anche ai lati); dopo lo spostamento si allineano senza sovrapporsi. Spento: restano ferme in alto.')}
+    <div class="toolRow" style="width:100%"><span style="flex:1"><b>Rimetti le barre al loro posto</b></span><button class="ghostBtn" id="setMvReset">Ripristina</button></div>
     ${switchRow('setGuide','Spiega i pulsanti quando apri Annota',s.annoGuide!==false,'Compare le prime volte; il punto interrogativo nella barra la richiama sempre.')}
     <div class="sl"><span>Durata della pressione sui bordi<em id="lpv">${s.longPress} ms</em></span><input type="range" id="setLp" min="250" max="1000" step="50" value="${s.longPress}" style="--v:${(s.longPress-250)/7.5}%"></div>
     <div class="hint">Tieni premuto sul <b>bordo alto</b> per la barra superiore, sul <b>bordo basso</b> per le pagine, a <b>sinistra</b> per la libreria e a <b>destra</b> per gli attrezzi.</div>`,
@@ -1904,7 +1906,7 @@ function showSettings(){
   $('#setFs').onclick=()=>{closeLayers();FS.toggle()}; tg('setNight','night',()=>document.body.classList.toggle('night',s.night)); tg('setZones','tapZones');
   const ps=$('#setPs'); ps.oninput=()=>{ s.penSens=+ps.value/10; $('#psv').textContent=s.penSens.toFixed(1); ps.style.setProperty('--v',(ps.value-10)/20*100+'%'); saveSettings(); };
   const ab=$('#setAb'); ab.oninput=()=>{ s.annoBarA=+ab.value/100; $('#abv').textContent=ab.value+'%'; ab.style.setProperty('--v',(ab.value-30)/70*100+'%'); saveSettings(); try{ Anno.labelBar(); }catch(e){} };
-  s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide');
+  s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide'); s.annoMove=s.annoMove!==false; tg('setMv','annoMove',()=>{ try{ AnnoBars.refresh(); }catch(e){} }); $('#setMvReset').onclick=()=>{ try{ AnnoBars.reset(); toast('Barre rimesse al loro posto'); }catch(e){} };
   $('#setDiag').onclick=()=>Diag.open();
   const lp=$('#setLp'); lp.oninput=()=>{s.longPress=+lp.value;$('#lpv').textContent=lp.value+' ms';lp.style.setProperty('--v',((lp.value-250)/7.5)+'%');saveSettings()};
   m2.querySelector('[data-ok]').onclick=closeLayers;
@@ -1928,11 +1930,27 @@ function showBackup(){
     <div class="hint">Vieni da forScore? Apri qui il suo backup o archivio <b>.4sb</b>: Mozart importa spartiti, titoli, compositori, etichette e setlist.</div>
     <div><button class="goldBtn" id="bkFs">${iconSvg('backup')}Apri backup forScore (.4sb)</button></div><div id="bkOut"></div>`);
   $('#bkFs').onclick=()=>{closeLayers();FS4.pick()};
-  $('#bkSave').onclick=async()=>{busy('Preparo il backup…');const data={v:1,setlists:ST.setlists,scores:[]};
-    for(const s of ST.scores){const {_bytes,bytes:_b,...meta}=s;const bytes=await getBytes(s);let b64='';const u8=new Uint8Array(bytes);for(let i=0;i<u8.length;i+=32768)b64+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));data.scores.push({...meta,pdf:btoa(b64),ann:await DB.get('ann:'+s.id)})}
-    busy();offerDownload(new Blob([JSON.stringify(data)],{type:'application/json'}),`Mozart-backup-${new Date().toISOString().slice(0,10)}.json`,$('#bkOut'))};
-  $('#bkLoad').onclick=()=>{const f=$('#fileBackup');f.value='';f.onchange=async()=>{const file=f.files[0];if(!file)return;Conflict.reset();busy('Ripristino…');try{const data=JSON.parse(await file.text());for(const s of data.scores){const bin=atob(s.pdf);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const {pdf,ann,...meta}=s;const sc={...meta,size:u8.byteLength};const ex=ST.scores.find(x=>x.id===sc.id||normName(x.file||x.title)===normName(sc.file||sc.title));let mode='new';if(ex){busy();mode=await Conflict.ask(ex.title);busy('Ripristino…');}if(mode==='skip')continue;if(mode==='replace'){Object.assign(ex,{...meta,id:ex.id,size:u8.byteLength});await DB.set('pdf:'+ex.id,u8.buffer);await DB.putScore(ex);if(ann)await DB.set('ann:'+ex.id,ann);continue;}if(mode==='both')sc.id=uid();await DB.set('pdf:'+sc.id,u8.buffer);ST.scores.push(sc);await DB.putScore(sc);if(ann)await DB.set('ann:'+sc.id,ann)}
-      for(const sl of data.setlists||[]) if(!ST.setlists.some(x=>x.id===sl.id)) ST.setlists.push(sl); saveSetlists(); busy(); closeLayers(); renderLibrary(); toast('Backup ripristinato')}catch(e){busy();toast('File di backup non valido')}};f.click()};
+  $('#bkSave').onclick=async()=>{ const out=$('#bkOut'); const name=`Mozart-backup-${new Date().toISOString().slice(0,10)}.json`;
+    if(!ST.scores.length){ out.innerHTML='<div class="hint" style="color:var(--danger)"><b>La libreria è vuota:</b> non c\'è niente da salvare. Nessun backup creato.</div>'; return; }
+    busy('Preparo il backup…');
+    try{
+      const parts=['{"v":1,"setlists":'+JSON.stringify(ST.setlists)+',"scores":['], failed=[]; let n=0;
+      for(const s of ST.scores){
+        try{ const {_bytes,bytes:_b,...meta}=s; const bytes=await getBytes(s); if(!bytes||!(bytes.byteLength>0)) throw new Error('PDF vuoto');
+          let b64=''; const u8=new Uint8Array(bytes); for(let i=0;i<u8.length;i+=32768) b64+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));
+          parts.push((n?',':'')+JSON.stringify({...meta,pdf:btoa(b64),ann:await DB.get('ann:'+s.id)})); n++;
+        }catch(e){ failed.push(s.title||s.file||'?'); } }
+      parts.push(']}');
+      const blob=new Blob(parts,{type:'application/json'});
+      busy();
+      if(!n||blob.size<200){ out.innerHTML='<div class="hint" style="color:var(--danger)"><b>Backup non creato:</b> non sono riuscito a leggere nessuno spartito. Chiudi le altre app e riprova.</div>'; return; }
+      const mb=(blob.size/1048576).toFixed(1);
+      out.innerHTML=`<div class="hint"><b>Backup pronto: ${n} ${n===1?'spartito':'spartiti'}, ${mb} MB.</b> Dopo averlo salvato, controlla in File che pesi circa ${mb} MB (non 0 KB).${failed.length?` <span style="color:var(--danger)">Non ho potuto includere ${failed.length}: ${esc(failed.slice(0,5).join(', '))}.</span>`:''}</div><div id="bkGo" style="margin-top:8px"></div>`;
+      offerDownload(blob,name,$('#bkGo'));
+    }catch(e){ busy(); out.innerHTML=`<div class="hint" style="color:var(--danger)"><b>Backup non riuscito:</b> ${esc(e.message||String(e))}. Chiudi le altre app e riprova.</div>`; }
+  };
+  $('#bkLoad').onclick=()=>{const f=$('#fileBackup');f.value='';f.onchange=async()=>{const file=f.files[0];if(!file)return;Conflict.reset();busy('Ripristino…');try{const txt=await file.text();if(!txt.trim()){busy();toast('Il file è vuoto (0 KB): non contiene nessun backup',4200);return}const data=JSON.parse(txt);let ok=0;if(!Array.isArray(data.scores)||!data.scores.length){busy();toast('Nel file non ci sono spartiti',4200);return}for(const s of data.scores){const bin=atob(s.pdf);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const {pdf,ann,...meta}=s;const sc={...meta,size:u8.byteLength};const ex=ST.scores.find(x=>x.id===sc.id||normName(x.file||x.title)===normName(sc.file||sc.title));let mode='new';if(ex){busy();mode=await Conflict.ask(ex.title);busy('Ripristino…');}if(mode==='skip')continue;if(mode==='replace'){Object.assign(ex,{...meta,id:ex.id,size:u8.byteLength});await DB.set('pdf:'+ex.id,u8.buffer);await DB.putScore(ex);if(ann)await DB.set('ann:'+ex.id,ann);ok++;continue;}if(mode==='both')sc.id=uid();await DB.set('pdf:'+sc.id,u8.buffer);ST.scores.push(sc);await DB.putScore(sc);if(ann)await DB.set('ann:'+sc.id,ann);ok++}
+      for(const sl of data.setlists||[]) if(!ST.setlists.some(x=>x.id===sl.id)) ST.setlists.push(sl); saveSetlists(); busy(); closeLayers(); renderLibrary(); toast(`Ripristinati ${ok} ${ok===1?'spartito':'spartiti'} su ${data.scores.length}`,3800)}catch(e){busy();toast('File di backup non valido')}};f.click()};
 }
 function offerDownload(blob,name,where){
   const url=URL.createObjectURL(blob);
@@ -7202,7 +7220,7 @@ const ANNO_HELP=[['hand','Dito','Tocca un testo per cambiarlo, spostarlo o ingra
   ['lasso','Lazo','Seleziona e sposta. Sul testo: modifica, traslittera, traduci, evidenzia.'],['text','Testo','Scrivi con la tastiera dove tocchi.'],['voice','Sillabe','Scrivi le sillabe sotto le note o copia il testo stampato.'],
   ['book','Pronuncia','Legge i versi stampati e scrive pronuncia e traduzione per ogni voce.'],['eye','Parola','Tocca una parola stampata: vedi pronuncia e traduzione, senza scrivere.'],['piano','Accordi','Accordi italiani e inglesi della tonalità e tempo metronomico (semiminima = 90).'],
   ['eraser','Gomma','Cancella i tuoi segni.'],['trash','Pulisci','Cancella il livello della pagina (si può annullare).'],['image','GIF','Aggiungi GIF animate.'],['layers','Livelli','Un livello per il direttore e uno per te: si nascondono a piacere.']];
-Anno.labelBar=function(){ const bar=$('#annobar'); if(!bar) return; const s=ST.settings; document.documentElement.style.setProperty('--annoA',String(s.annoBarA??.86));
+Anno.labelBar=function(){ const bar=$('#annobar'); if(!bar) return; const s=ST.settings; document.documentElement.style.setProperty('--annoA',String(s.annoBarA??.5));
   bar.classList.toggle('lbl',s.annoLabels!==false); $$('.atool',bar).forEach(b=>{ const l=ANNO_LBL[b.dataset.t]; if(l) b.dataset.lbl=l; }); };
 Anno.guide=function(){ closeLayers();
   const m=modal('Cosa fa ogni pulsante',`<div class="hint" style="margin-bottom:10px">I <b>pennelli</b> sono a sinistra (penne, evidenziatore giallo fluo, bianchetto): tocca un pennello per sceglierlo, toccalo ancora per cambiare colore e spessore. Gli <b>strumenti</b> sono a destra:</div>
@@ -7571,6 +7589,135 @@ showSearchPop=function(el){
 // riconoscimento automatico all'importazione e all'apertura (leggero: l'indice pronto non costa nulla)
 (function(){ const a0=addScore; addScore=async function(){ const sc=await a0.apply(this,arguments); try{ if(Canz.isMbuto(sc)){ Canz.built(sc); await DB.putScore(sc); setTimeout(()=>toast(`Canzoniere riconosciuto: ${sc.songs.length} canzoni. Cercale con la lente in alto`,4200),600); } }catch(e){} return sc; };
   const o0=openScore; openScore=async function(){ const r=await o0.apply(this,arguments); try{ const sc=ST.cur; if(sc&&!sc.songs&&!sc.noSongs&&sc.pages>=30) (window.requestIdleCallback||setTimeout)(()=>Canz.attach(sc,true),{timeout:4000}); }catch(e){} return r; }; })();
+
+/* Annota: due barre (pennelli / funzioni) semitrasparenti, spostabili anche ai lati, rimpicciolibili.
+   Dopo lo spostamento si allineano e non si sovrappongono. Si possono bloccare in Impostazioni. */
+(function(){
+  const bar=document.getElementById('annobar'), tools=document.getElementById('annoTools'); if(!bar||!tools) return;
+  bar.after(tools);
+  const KEY='mozart.annoPos2', SC=[1,.8,.62,.48], GAP=6;
+  let pos={}; try{ pos=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){}
+  const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(pos)); }catch(e){} };
+  const unlocked=()=>{ try{ return ST.settings.annoMove!==false; }catch(e){ return true; } };
+  const panels=()=>[...tools.querySelectorAll(':scope>.presetScroll,:scope>.toolFixed')];
+  const kOf=el=>el.classList.contains('presetScroll')?'p':'f';
+  const minY=()=>bar.offsetHeight+4;
+  const top0=()=>bar.offsetHeight+6;
+  const hit=(a,b)=>a.left<b.right+GAP&&a.right+GAP>b.left&&a.top<b.bottom+GAP&&a.bottom+GAP>b.top;
+
+  let dS=1;                                    // scala iniziale: si adatta alla larghezza dello schermo
+  const cw=el=>Math.max(el.scrollWidth,el.offsetWidth);
+  function fitScale(){                         // le due barre affiancate devono starci in proporzione allo schermo
+    const ps=panels(); dS=1; if(ps.length<2) return;
+    for(const s of SC){ ps.forEach(p=>{ p.classList.remove('v'); p.style.setProperty('--ps',s); });
+      if(ps.reduce((a,p)=>a+cw(p),0)+GAP+12<=innerWidth){ dS=s; return; } }
+    dS=SC[SC.length-1];
+  }
+  function autoPos(el,w,h){                    // posizione iniziale senza sovrapposizioni
+    const ps=panels(), W=innerWidth,H=innerHeight, first=ps[0]===el;
+    if(first) return {x:6,y:top0()};
+    const a=ps[0].getBoundingClientRect();
+    const c=[[a.right+GAP,a.top],[a.left,a.bottom+GAP],[a.left-w-GAP,a.top],[a.left,a.top-h-GAP]];
+    for(const [x,y] of c) if(x>=0&&y>=minY()&&x+w<=W&&y+h<=H) return {x,y};
+    return {x:a.left,y:a.bottom+GAP};
+  }
+  function place(el){                         // posizione salvata (o iniziale) + limiti dello schermo
+    const k=kOf(el), p=unlocked()?pos[k]:null;
+    el.classList.toggle('v',!!(p&&p.v)); el.classList.remove('r');
+    el.style.setProperty('--ps',(p&&p.s)||dS);
+    const W=innerWidth,H=innerHeight,w=Math.min(cw(el),W),h=el.offsetHeight;
+    let x,y; if(p){ x=p.x; y=p.y; } else { const a=autoPos(el,w,h); x=a.x; y=a.y; }
+    y=Math.min(Math.max(minY(),y),Math.max(minY(),H-h-4)); x=Math.min(Math.max(0,x),Math.max(0,W-Math.min(el.offsetWidth,W)-4));
+    el.style.setProperty('--px',x+'px'); el.style.setProperty('--py',y+'px');
+  }
+  // Se una barra viene lasciata sopra l'altra, si "include": si aggancia a filo accanto all'altra e fanno un blocco unico.
+  // Altrimenti resta esattamente dove l'hai lasciata.
+  function settle(el){
+    const other=panels().find(o=>o!==el); if(!other) return;
+    const W=innerWidth,H=innerHeight; const r=el.getBoundingClientRect(), o=other.getBoundingClientRect(), w=r.width,h=r.height;
+    const k=kOf(el), s=(pos[k]&&pos[k].s)||dS; let x=r.left,y=r.top;
+    const inter=r.left<o.right&&r.right>o.left&&r.top<o.bottom&&r.bottom>o.top;
+    if(inter){
+      const cx=r.left+w/2, cy=r.top+h/2, ocx=o.left+o.width/2, ocy=o.top+o.height/2;
+      const horiz=Math.abs(cx-ocx)/(o.width+w)>Math.abs(cy-ocy)/(o.height+h);          // più spostata di lato o in verticale
+      if(horiz) { x=cx<ocx?o.left-w:o.right; y=Math.abs(r.top-o.top)<24?o.top:y; }
+      else      { y=cy<ocy?o.top-h:o.bottom; x=Math.abs(r.left-o.left)<24?o.left:x; }
+    }
+    x=Math.min(Math.max(0,x),Math.max(0,W-w)); y=Math.min(Math.max(minY(),y),Math.max(minY(),H-h));
+    pos[k]={x:Math.round(x),y:Math.round(y),v:el.classList.contains('v'),r:false,s}; el.classList.remove('r');
+    el.style.setProperty('--px',x+'px'); el.style.setProperty('--py',y+'px'); save();
+  }
+
+  function grip(el){
+    if(el.querySelector(':scope>.pGrip')) return;
+    const k=kOf(el);
+    const g=document.createElement('div'); g.className='pGrip';
+    g.innerHTML='<div class="pH" title="Trascina per spostare (doppio tocco: posizione iniziale)"><i></i></div><div class="pB"><button class="pSz" type="button" aria-label="Rimpicciolisci / ingrandisci la barra"></button><button class="pOr" type="button" aria-label="Barra verticale o orizzontale"></button></div>'; el.prepend(g);
+    const h=g.querySelector('.pH'), sz=g.querySelector('.pSz'), orb=g.querySelector('.pOr');
+    const lab=()=>{ const s=(pos[k]&&pos[k].s)||dS; sz.textContent=s<=SC[SC.length-1]?'+':'−'; };
+    const labO=()=>{ orb.textContent=el.classList.contains('v')?'⇄':'⇅'; orb.title=el.classList.contains('v')?'Metti in orizzontale':'Metti in verticale'; }; labO();
+    orb.addEventListener('click',e=>{ e.stopPropagation(); const r=el.getBoundingClientRect(); const v=!el.classList.contains('v');
+      pos[k]={x:Math.round(r.left),y:Math.round(r.top),v,r:false,s:(pos[k]&&pos[k].s)||dS}; el.classList.remove('r'); save(); place(el); settle(el); labO(); });
+    sz.addEventListener('click',e=>{ e.stopPropagation(); const r=el.getBoundingClientRect();
+      const p=pos[k]=pos[k]||{x:Math.round(r.left),y:Math.round(r.top),v:el.classList.contains('v'),r:el.classList.contains('r')};
+      p.s=SC[(SC.indexOf(p.s||1)+1)%SC.length]; save(); lab(); place(el); settle(el); });
+    let drag=false,dx=0,dy=0,sx=0,sy=0,moved=false,lastTap=0,pend=null,raf=0,st=null;
+    const flush=()=>{ raf=0; if(!pend) return; el.style.setProperty('--px',(pend[0]-dx)+'px'); el.style.setProperty('--py',(pend[1]-dy)+'px'); pend=null; };
+    const begin=(cx,cy)=>{ const r=el.getBoundingClientRect(); drag=true; moved=false; sx=cx; sy=cy; dx=cx-r.left; dy=cy-r.top;
+      el.classList.remove('r'); el.classList.add('drg'); el.style.setProperty('--px',r.left+'px'); el.style.setProperty('--py',r.top+'px'); };
+    const move=(cx,cy)=>{ if(!drag) return; if(Math.abs(cx-sx)+Math.abs(cy-sy)>6) moved=true; pend=[cx,cy]; if(!raf) raf=requestAnimationFrame(flush); };
+    const finish=()=>{ if(!drag) return; drag=false; if(raf){ cancelAnimationFrame(raf); raf=0; } flush(); el.classList.remove('drg');
+      if(!moved){ place(el); return false; }
+      const s=(pos[k]&&pos[k].s)||dS; const r=el.getBoundingClientRect();
+      pos[k]={x:Math.round(r.left),y:Math.round(r.top),v:el.classList.contains('v'),r:false,s}; place(el); settle(el); labO(); return true; };
+    const stop=()=>{ if(!st) return; clearTimeout(st.t); removeEventListener('pointermove',onPM,true); removeEventListener('pointerup',onPU,true); removeEventListener('pointercancel',onPU,true); removeEventListener('blur',onPU); };
+    const onPM=e=>{ if(!st||e.pointerId!==st.id) return; const ddx=e.clientX-st.x0, ddy=e.clientY-st.y0;
+      if(st.mode==='wait'&&Math.abs(ddx)+Math.abs(ddy)>8){
+        const scrollable=el.scrollWidth>el.clientWidth+2&&!el.classList.contains('v');
+        if(e.pointerType==='mouse'||!scrollable){ clearTimeout(st.t); st.mode='drag'; begin(st.x0,st.y0); }
+        else { clearTimeout(st.t); st.mode='scroll'; } }
+      if(st.mode==='scroll') el.scrollLeft=st.sl-ddx;
+      else if(st.mode==='drag'){ e.preventDefault(); move(e.clientX,e.clientY); } };
+    const onPU=e=>{ if(!st) return; if(e&&e.pointerId!==undefined&&e.pointerId!==st.id) return;
+      const was=st; stop(); st=null; const did=finish();
+      if(did){ const sup=ev=>{ ev.stopPropagation(); ev.preventDefault(); }; el.addEventListener('click',sup,true); setTimeout(()=>el.removeEventListener('click',sup,true),80); }
+      else if(was.onH&&was.mode==='drag'){ const t=Date.now(); if(t-lastTap<500){ lastTap=0; delete pos[k]; save(); setup(); } else lastTap=t; } };
+    // tieni premuto (o trascina) in un punto QUALSIASI della barra per spostarla; un tocco veloce usa il pulsante
+    el.addEventListener('pointerdown',e=>{ if(!unlocked()) return;
+      if(st&&e.pointerId!==st.id){ stop(); st=null; if(drag){ drag=false; el.classList.remove('drg'); place(el); } return; }   // secondo dito = pizzico
+      if(el.classList.contains('pinching')||e.target.closest('.pB')) return;
+      if(e.pointerType==='mouse'&&e.button!==0) return;
+      const onH=!!e.target.closest('.pH'); st={id:e.pointerId,x0:e.clientX,y0:e.clientY,mode:onH?'drag':'wait',sl:el.scrollLeft,onH};
+      if(onH){ e.preventDefault(); begin(e.clientX,e.clientY); }
+      else st.t=setTimeout(()=>{ if(st&&st.mode==='wait'){ st.mode='drag'; begin(st.x0,st.y0); try{ navigator.vibrate&&navigator.vibrate(12); }catch(_){} } },300);
+      addEventListener('pointermove',onPM,true); addEventListener('pointerup',onPU,true); addEventListener('pointercancel',onPU,true); addEventListener('blur',onPU); });
+    el.addEventListener('contextmenu',e=>e.preventDefault());
+    document.addEventListener('visibilitychange',()=>{ if(document.hidden&&st){ onPU({pointerId:st.id}); } });
+  }
+  function pinch(el){
+    const k=kOf(el), pts=new Map(); let d0=0,s0=1,on=false;
+    const dist=()=>{ const [a,b]=[...pts.values()]; return Math.hypot(a.x-b.x,a.y-b.y); };
+    el.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch'||!unlocked()) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pts.size===2){ on=true; d0=dist()||1; s0=(pos[k]&&pos[k].s)||dS; el.classList.add('pinching'); } },true);
+    el.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(on&&pts.size>=2){ const s=Math.min(1.3,Math.max(.4,s0*dist()/d0)); el.style.setProperty('--ps',s.toFixed(3)); el.dataset.ps=s; } },true);
+    const up=e=>{ if(!pts.delete(e.pointerId)) return;
+      if(on&&pts.size<2){ on=false; el.classList.remove('pinching'); const s=+el.dataset.ps||s0; const r=el.getBoundingClientRect();
+        pos[k]=Object.assign(pos[k]||{x:Math.round(r.left),y:Math.round(r.top),v:el.classList.contains('v'),r:false},{s:+s.toFixed(2)}); save(); place(el); settle(el); el.querySelector('.pSz')&&(el.querySelector('.pSz').textContent=s<=.5?'+':'−'); } };
+    el.addEventListener('pointerup',up,true); el.addEventListener('pointercancel',up,true);
+    el.addEventListener('click',e=>{ if(el.classList.contains('pinching')){ e.stopPropagation(); e.preventDefault(); } },true);
+  }
+  function setup(){
+    tools.classList.toggle('locked',!unlocked());
+    const ps=panels(); if(!ps.some(p=>pos[kOf(p)])||!unlocked()) fitScale();
+    ps.forEach(el=>{ grip(el); if(!el.dataset.pn){ el.dataset.pn=1; pinch(el); } place(el); });
+    if(ps.length>1&&unlocked()&&ps.every(p=>pos[kOf(p)])) settle(ps[1]);
+  }
+  window.AnnoBars={ refresh:setup, reset(){ pos={}; save(); setup(); } };
+  const o=Anno.buildBar; Anno.buildBar=function(){ const r=o.apply(this,arguments); setup(); return r; };
+  new MutationObserver(()=>{ if(bar.classList.contains('open')) setup(); }).observe(bar,{attributes:true,attributeFilter:['class']});
+  addEventListener('resize',setup); addEventListener('orientationchange',()=>setTimeout(setup,200));
+})();
 
 // ============ Versione App Store ============
 // Il codice delle funzioni che prelevano contenuti da siti terzi NON viene incluso: lo toglie build.py con MOZART_STORE=1

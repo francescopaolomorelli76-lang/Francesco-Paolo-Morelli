@@ -579,8 +579,10 @@ function showSettings(){
     <div class="field"><label>Dimensione di pannelli e finestre (anche pizzicando con due dita)</label><div class="seg" id="setUiz">${[[.8,'Piccola'],[1,'Normale'],[1.2,'Grande'],[1.45,'Molto grande']].map(([v,l])=>`<button data-z="${v}" class="${Math.abs((s.uiz||1)-v)<.04?'on':''}">${l}</button>`).join('')}</div></div>
     <div class="toolRow" style="width:100%"><span style="flex:1"><b>Registro diagnostico</b><br><small style="color:var(--muted)">Errori registrati su questo dispositivo, da inviare solo se vuoi</small></span><button class="ghostBtn" id="setDiag">Apri</button></div>
     <div class="eyebrow" style="margin-top:6px">Barra di Annota</div>
-    <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.86)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.86)*100)}" style="--v:${((s.annoBarA??.86)*100-30)/70*100}%"></div>
+    <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.5)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.5)*100)}" style="--v:${((s.annoBarA??.5)*100-30)/70*100}%"></div>
     ${switchRow('setLbl','Nome sotto ogni icona',s.annoLabels!==false,'Così le funzioni si capiscono al volo.')}
+    ${switchRow('setMv','Barre spostabili e rimpicciolibili',s.annoMove!==false,'Trascina la maniglia dorata per spostarle (anche ai lati); dopo lo spostamento si allineano senza sovrapporsi. Spento: restano ferme in alto.')}
+    <div class="toolRow" style="width:100%"><span style="flex:1"><b>Rimetti le barre al loro posto</b></span><button class="ghostBtn" id="setMvReset">Ripristina</button></div>
     ${switchRow('setGuide','Spiega i pulsanti quando apri Annota',s.annoGuide!==false,'Compare le prime volte; il punto interrogativo nella barra la richiama sempre.')}
     <div class="sl"><span>Durata della pressione sui bordi<em id="lpv">${s.longPress} ms</em></span><input type="range" id="setLp" min="250" max="1000" step="50" value="${s.longPress}" style="--v:${(s.longPress-250)/7.5}%"></div>
     <div class="hint">Tieni premuto sul <b>bordo alto</b> per la barra superiore, sul <b>bordo basso</b> per le pagine, a <b>sinistra</b> per la libreria e a <b>destra</b> per gli attrezzi.</div>`,
@@ -592,7 +594,7 @@ function showSettings(){
   $('#setFs').onclick=()=>{closeLayers();FS.toggle()}; tg('setNight','night',()=>document.body.classList.toggle('night',s.night)); tg('setZones','tapZones');
   const ps=$('#setPs'); ps.oninput=()=>{ s.penSens=+ps.value/10; $('#psv').textContent=s.penSens.toFixed(1); ps.style.setProperty('--v',(ps.value-10)/20*100+'%'); saveSettings(); };
   const ab=$('#setAb'); ab.oninput=()=>{ s.annoBarA=+ab.value/100; $('#abv').textContent=ab.value+'%'; ab.style.setProperty('--v',(ab.value-30)/70*100+'%'); saveSettings(); try{ Anno.labelBar(); }catch(e){} };
-  s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide');
+  s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide'); s.annoMove=s.annoMove!==false; tg('setMv','annoMove',()=>{ try{ AnnoBars.refresh(); }catch(e){} }); $('#setMvReset').onclick=()=>{ try{ AnnoBars.reset(); toast('Barre rimesse al loro posto'); }catch(e){} };
   $('#setDiag').onclick=()=>Diag.open();
   const lp=$('#setLp'); lp.oninput=()=>{s.longPress=+lp.value;$('#lpv').textContent=lp.value+' ms';lp.style.setProperty('--v',((lp.value-250)/7.5)+'%');saveSettings()};
   m2.querySelector('[data-ok]').onclick=closeLayers;
@@ -616,11 +618,27 @@ function showBackup(){
     <div class="hint">Vieni da forScore? Apri qui il suo backup o archivio <b>.4sb</b>: Mozart importa spartiti, titoli, compositori, etichette e setlist.</div>
     <div><button class="goldBtn" id="bkFs">${iconSvg('backup')}Apri backup forScore (.4sb)</button></div><div id="bkOut"></div>`);
   $('#bkFs').onclick=()=>{closeLayers();FS4.pick()};
-  $('#bkSave').onclick=async()=>{busy('Preparo il backup…');const data={v:1,setlists:ST.setlists,scores:[]};
-    for(const s of ST.scores){const {_bytes,bytes:_b,...meta}=s;const bytes=await getBytes(s);let b64='';const u8=new Uint8Array(bytes);for(let i=0;i<u8.length;i+=32768)b64+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));data.scores.push({...meta,pdf:btoa(b64),ann:await DB.get('ann:'+s.id)})}
-    busy();offerDownload(new Blob([JSON.stringify(data)],{type:'application/json'}),`Mozart-backup-${new Date().toISOString().slice(0,10)}.json`,$('#bkOut'))};
-  $('#bkLoad').onclick=()=>{const f=$('#fileBackup');f.value='';f.onchange=async()=>{const file=f.files[0];if(!file)return;Conflict.reset();busy('Ripristino…');try{const data=JSON.parse(await file.text());for(const s of data.scores){const bin=atob(s.pdf);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const {pdf,ann,...meta}=s;const sc={...meta,size:u8.byteLength};const ex=ST.scores.find(x=>x.id===sc.id||normName(x.file||x.title)===normName(sc.file||sc.title));let mode='new';if(ex){busy();mode=await Conflict.ask(ex.title);busy('Ripristino…');}if(mode==='skip')continue;if(mode==='replace'){Object.assign(ex,{...meta,id:ex.id,size:u8.byteLength});await DB.set('pdf:'+ex.id,u8.buffer);await DB.putScore(ex);if(ann)await DB.set('ann:'+ex.id,ann);continue;}if(mode==='both')sc.id=uid();await DB.set('pdf:'+sc.id,u8.buffer);ST.scores.push(sc);await DB.putScore(sc);if(ann)await DB.set('ann:'+sc.id,ann)}
-      for(const sl of data.setlists||[]) if(!ST.setlists.some(x=>x.id===sl.id)) ST.setlists.push(sl); saveSetlists(); busy(); closeLayers(); renderLibrary(); toast('Backup ripristinato')}catch(e){busy();toast('File di backup non valido')}};f.click()};
+  $('#bkSave').onclick=async()=>{ const out=$('#bkOut'); const name=`Mozart-backup-${new Date().toISOString().slice(0,10)}.json`;
+    if(!ST.scores.length){ out.innerHTML='<div class="hint" style="color:var(--danger)"><b>La libreria è vuota:</b> non c\'è niente da salvare. Nessun backup creato.</div>'; return; }
+    busy('Preparo il backup…');
+    try{
+      const parts=['{"v":1,"setlists":'+JSON.stringify(ST.setlists)+',"scores":['], failed=[]; let n=0;
+      for(const s of ST.scores){
+        try{ const {_bytes,bytes:_b,...meta}=s; const bytes=await getBytes(s); if(!bytes||!(bytes.byteLength>0)) throw new Error('PDF vuoto');
+          let b64=''; const u8=new Uint8Array(bytes); for(let i=0;i<u8.length;i+=32768) b64+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));
+          parts.push((n?',':'')+JSON.stringify({...meta,pdf:btoa(b64),ann:await DB.get('ann:'+s.id)})); n++;
+        }catch(e){ failed.push(s.title||s.file||'?'); } }
+      parts.push(']}');
+      const blob=new Blob(parts,{type:'application/json'});
+      busy();
+      if(!n||blob.size<200){ out.innerHTML='<div class="hint" style="color:var(--danger)"><b>Backup non creato:</b> non sono riuscito a leggere nessuno spartito. Chiudi le altre app e riprova.</div>'; return; }
+      const mb=(blob.size/1048576).toFixed(1);
+      out.innerHTML=`<div class="hint"><b>Backup pronto: ${n} ${n===1?'spartito':'spartiti'}, ${mb} MB.</b> Dopo averlo salvato, controlla in File che pesi circa ${mb} MB (non 0 KB).${failed.length?` <span style="color:var(--danger)">Non ho potuto includere ${failed.length}: ${esc(failed.slice(0,5).join(', '))}.</span>`:''}</div><div id="bkGo" style="margin-top:8px"></div>`;
+      offerDownload(blob,name,$('#bkGo'));
+    }catch(e){ busy(); out.innerHTML=`<div class="hint" style="color:var(--danger)"><b>Backup non riuscito:</b> ${esc(e.message||String(e))}. Chiudi le altre app e riprova.</div>`; }
+  };
+  $('#bkLoad').onclick=()=>{const f=$('#fileBackup');f.value='';f.onchange=async()=>{const file=f.files[0];if(!file)return;Conflict.reset();busy('Ripristino…');try{const txt=await file.text();if(!txt.trim()){busy();toast('Il file è vuoto (0 KB): non contiene nessun backup',4200);return}const data=JSON.parse(txt);let ok=0;if(!Array.isArray(data.scores)||!data.scores.length){busy();toast('Nel file non ci sono spartiti',4200);return}for(const s of data.scores){const bin=atob(s.pdf);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const {pdf,ann,...meta}=s;const sc={...meta,size:u8.byteLength};const ex=ST.scores.find(x=>x.id===sc.id||normName(x.file||x.title)===normName(sc.file||sc.title));let mode='new';if(ex){busy();mode=await Conflict.ask(ex.title);busy('Ripristino…');}if(mode==='skip')continue;if(mode==='replace'){Object.assign(ex,{...meta,id:ex.id,size:u8.byteLength});await DB.set('pdf:'+ex.id,u8.buffer);await DB.putScore(ex);if(ann)await DB.set('ann:'+ex.id,ann);ok++;continue;}if(mode==='both')sc.id=uid();await DB.set('pdf:'+sc.id,u8.buffer);ST.scores.push(sc);await DB.putScore(sc);if(ann)await DB.set('ann:'+sc.id,ann);ok++}
+      for(const sl of data.setlists||[]) if(!ST.setlists.some(x=>x.id===sl.id)) ST.setlists.push(sl); saveSetlists(); busy(); closeLayers(); renderLibrary(); toast(`Ripristinati ${ok} ${ok===1?'spartito':'spartiti'} su ${data.scores.length}`,3800)}catch(e){busy();toast('File di backup non valido')}};f.click()};
 }
 function offerDownload(blob,name,where){
   const url=URL.createObjectURL(blob);

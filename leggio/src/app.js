@@ -193,6 +193,7 @@ function updateChrome(){
   const sc=ST.cur;
   $('#titleText').innerHTML = sc? `<b>${esc(sc.title)}</b><span>, p. ${ST.page+1} di ${sc.pages}</span>` : '<b>Mozart</b>';
   $('#pageNum').textContent = sc? `${ST.page+1} / ${sc.pages}` : '–';
+  { const ap=$('#anPg'); if(ap) ap.textContent = sc? `${ST.page+1} / ${sc.pages}` : '–'; }
   $('#annoTitle').innerHTML = `Pagina ${ST.page+1} <span>(${esc(Anno.layers[Anno.layer]?.name||'Livello 1')})</span>`;
   buildScrub();
   $('#setlistNav').classList.toggle('on', !!ST.activeSetlist);
@@ -569,6 +570,7 @@ function showSettings(){
   const s=ST.settings;
   const m2=modal('Impostazioni',`
     ${switchRow('setAuto','Riconosci Apple Pencil da sola',s.autoPencil!==false,'Appena usi la Pencil: Pencil per scrivere, dito per sfogliare e ingrandire, il palmo appoggiato non lascia segni.')}
+    <div class="sl"><span>Sensibilità della penna (Apple Pencil e penna Android)<em id="psv">${(s.penSens||1.6).toFixed(1)}</em></span><input type="range" id="setPs" min="10" max="30" step="1" value="${Math.round((s.penSens||1.6)*10)}" style="--v:${((s.penSens||1.6)*10-10)/20*100}%"></div>
     ${switchRow('setPencil','Disegna solo con Apple Pencil',s.pencilOnly,'Sempre: con il dito sfogli le pagine anche mentre annoti.')}
     <div class="field"><label>Cambio pagina</label><div class="seg" id="setTurn">${[['curl','Pagina che gira'],['slide','Scorrimento'],['none','Istantaneo']].map(([k,l])=>`<button data-k="${k}" class="${(s.turnAnim===false?'none':(s.turnStyle||'curl'))===k?'on':''}">${l}</button>`).join('')}</div></div>
     <div><button class="ghostBtn" id="setFs">${iconSvg('expand')}Tutto schermo</button></div>
@@ -590,6 +592,7 @@ function showSettings(){
   $('#setUiz').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;UIZoom.apply(+b.dataset.z);saveSettings();$$('#setUiz button').forEach(x=>x.classList.toggle('on',x===b))};
   $('#setTurn').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;s.turnAnim=k!=='none';if(k!=='none')s.turnStyle=k;saveSettings();$$('#setTurn button').forEach(x=>x.classList.toggle('on',x===b))};
   $('#setFs').onclick=()=>{closeLayers();FS.toggle()}; tg('setNight','night',()=>document.body.classList.toggle('night',s.night)); tg('setZones','tapZones');
+  const ps=$('#setPs'); ps.oninput=()=>{ s.penSens=+ps.value/10; $('#psv').textContent=s.penSens.toFixed(1); ps.style.setProperty('--v',(ps.value-10)/20*100+'%'); saveSettings(); };
   const ab=$('#setAb'); ab.oninput=()=>{ s.annoBarA=+ab.value/100; $('#abv').textContent=ab.value+'%'; ab.style.setProperty('--v',(ab.value-30)/70*100+'%'); saveSettings(); try{ Anno.labelBar(); }catch(e){} };
   s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide'); s.annoMove=s.annoMove!==false; tg('setMv','annoMove',()=>{ try{ AnnoBars.refresh(); }catch(e){} }); $('#setMvReset').onclick=()=>{ try{ AnnoBars.reset(); toast('Barre rimesse al loro posto'); }catch(e){} };
   $('#setDiag').onclick=()=>Diag.open();

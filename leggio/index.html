@@ -6875,8 +6875,7 @@ const PageNum = {
   const o0=openScore; openScore=async function(){ const r=await o0.apply(this,arguments); PageNum.ensure(); return r; };
 })();
 
-//#STORE-CUT-START
-// ============ Importa dal web: PDF o immagine da un link, oppure scegli un PDF in una pagina web ============
+// ============ Importa da link: PDF o foto da un indirizzo che incolla l'utente (nessun sito scelto da noi, nessuna ricerca) ============
 // Nell'app il download passa da iOS (nessun blocco dei siti); nel browser funziona se il sito lo consente.
 const WebImport = {
   target:'new',

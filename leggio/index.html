@@ -728,6 +728,22 @@ body.annoOn #annoNav{display:flex}
 #annoNav button:active{background:rgba(214,168,78,.2)}
 #annoNav span{min-width:64px;text-align:center;font:600 14px system-ui,sans-serif;color:#f3e6c4}
 
+/* Simboli e dinamiche: le scritte si leggono e crescono quando allarghi il pannello */
+#stampPanel .stamp small{display:block!important;font-size:clamp(11px,calc(var(--cell)*.2),20px);line-height:1.1;color:var(--text);opacity:.85}
+#stampPanel .stamp canvas{height:calc(100% - clamp(13px,calc(var(--cell)*.24),23px))}
+#stampPanel .catChips button,#stampPanel #spCat{font-size:clamp(13px,calc(var(--cell)*.27),19px)}
+/* Barre unite: le due barre di Annota formano una sola banda allineata sotto la barra in alto */
+body.annoJoin #annobar #annoTools{display:flex!important;align-items:center;gap:0}
+body.annoJoin #annoTools .presetScroll,body.annoJoin #annoTools .toolFixed{position:static!important;left:auto;top:auto;max-width:none;background:transparent;border:0!important;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;touch-action:pan-x;overflow-x:auto;height:60px!important}
+body.annoJoin #annoTools .presetScroll{flex:1 1 auto!important;min-width:0!important}
+body.annoJoin #annoTools .toolFixed{flex:0 1 auto!important;border-left:1px solid var(--line)!important}
+body.annoJoin #annoTools .pGrip{display:none}
+body.annoJoin #annoTools .presetScroll>*,body.annoJoin #annoTools .toolFixed>*{zoom:1!important}
+#annobar.lbl #annoTools .atool{display:grid;grid-template-rows:auto auto;align-content:center;justify-items:center;gap:3px}
+#annobar.lbl #annoTools .atool::after{content:attr(data-lbl);font-size:9.5px;font-weight:600;letter-spacing:.01em;line-height:1;color:var(--text);opacity:.9;white-space:nowrap}
+#annobar.lbl #annoTools .toolFixed .atool{height:60px!important;width:54px!important}
+#annoJoinBtn.on{background:rgba(214,168,78,.3);box-shadow:inset 0 0 0 1.5px var(--gold)}
+
 </style>
 </head>
 <body>
@@ -870,6 +886,7 @@ body.annoOn #annoNav{display:flex}
       <button class="goldBtn sm" data-act="insert" title="Inserisci pagine"><svg class="i" data-i="plusDoc"></svg><span class="lbl">Pagine</span></button>
       <div class="undoGrp"><button class="ib undoBtn" id="annoUndo" data-act="annoUndo" aria-label="Annulla l'ultima azione" title="Annulla l'ultima azione" data-i="undo"></button><button class="ib undoBtn" id="annoRedo" data-act="annoRedo" aria-label="Ripeti" title="Ripeti" data-i="redo"></button></div>
       <button class="ib" data-act="zoompad" title="Zoom e spostamento della pagina" aria-label="Zoom" data-i="search"></button>
+      <button class="ib" id="annoJoinBtn" data-act="annoJoin" title="Unisci le barre in un'unica banda in alto" aria-label="Unisci le barre" style="font-size:19px;font-weight:700">⛓</button>
       <span class="clockPill" data-act="clock" title="Ora e timer"></span>
       <div class="ttl" id="annoTitle">Pagina 1 <span>(Livello 1)</span></div>
       <button class="ib" data-act="prev" aria-label="Pagina precedente" data-i="chevLeft"></button>
@@ -1628,6 +1645,7 @@ const ACTIONS = {
   midi:()=>Midi.connect(),
   gif:()=>{closeSides();Gif.open()},
   zoompad:(el)=>ZoomPad.open(el),
+  annoJoin:()=>{ ST.settings.annoJoin=!ST.settings.annoJoin; saveSettings(); try{ AnnoBars.applyJoin(); }catch(e){} toast(ST.settings.annoJoin?'Barre unite in alto':'Barre separate e spostabili',1400); },
   fix:(el)=>Fix.open(el),
   annoUndo:()=>Anno.undo(), annoRedo:()=>Anno.redo(),
   lyr:()=>{closeSides();Lyr.open()},
@@ -1894,6 +1912,7 @@ function showSettings(){
     <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.5)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.5)*100)}" style="--v:${((s.annoBarA??.5)*100-30)/70*100}%"></div>
     ${switchRow('setLbl','Nome sotto ogni icona',s.annoLabels!==false,'Così le funzioni si capiscono al volo.')}
     ${switchRow('setMv','Barre spostabili e rimpicciolibili',s.annoMove!==false,'Trascina la maniglia dorata per spostarle (anche ai lati); dopo lo spostamento si allineano senza sovrapporsi. Spento: restano ferme in alto.')}
+    ${switchRow('setJoin','Barre unite in alto',!!s.annoJoin,'Le due barre di Annota diventano una sola banda allineata sotto la barra in alto. Spento: barre separate e spostabili.')}
     <div class="toolRow" style="width:100%"><span style="flex:1"><b>Rimetti le barre al loro posto</b></span><button class="ghostBtn" id="setMvReset">Ripristina</button></div>
     ${switchRow('setGuide','Spiega i pulsanti quando apri Annota',s.annoGuide!==false,'Compare le prime volte; il punto interrogativo nella barra la richiama sempre.')}
     <div class="sl"><span>Durata della pressione sui bordi<em id="lpv">${s.longPress} ms</em></span><input type="range" id="setLp" min="250" max="1000" step="50" value="${s.longPress}" style="--v:${(s.longPress-250)/7.5}%"></div>
@@ -1906,7 +1925,7 @@ function showSettings(){
   $('#setFs').onclick=()=>{closeLayers();FS.toggle()}; tg('setNight','night',()=>document.body.classList.toggle('night',s.night)); tg('setZones','tapZones');
   const ps=$('#setPs'); ps.oninput=()=>{ s.penSens=+ps.value/10; $('#psv').textContent=s.penSens.toFixed(1); ps.style.setProperty('--v',(ps.value-10)/20*100+'%'); saveSettings(); };
   const ab=$('#setAb'); ab.oninput=()=>{ s.annoBarA=+ab.value/100; $('#abv').textContent=ab.value+'%'; ab.style.setProperty('--v',(ab.value-30)/70*100+'%'); saveSettings(); try{ Anno.labelBar(); }catch(e){} };
-  s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide'); s.annoMove=s.annoMove!==false; tg('setMv','annoMove',()=>{ try{ AnnoBars.refresh(); }catch(e){} }); $('#setMvReset').onclick=()=>{ try{ AnnoBars.reset(); toast('Barre rimesse al loro posto'); }catch(e){} };
+  s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide'); s.annoMove=s.annoMove!==false; tg('setJoin','annoJoin',()=>{ try{ AnnoBars.applyJoin(); }catch(e){} }); tg('setMv','annoMove',()=>{ try{ AnnoBars.refresh(); }catch(e){} }); $('#setMvReset').onclick=()=>{ try{ AnnoBars.reset(); toast('Barre rimesse al loro posto'); }catch(e){} };
   $('#setDiag').onclick=()=>Diag.open();
   const lp=$('#setLp'); lp.oninput=()=>{s.longPress=+lp.value;$('#lpv').textContent=lp.value+' ms';lp.style.setProperty('--v',((lp.value-250)/7.5)+'%');saveSettings()};
   m2.querySelector('[data-ok]').onclick=closeLayers;
@@ -5779,17 +5798,17 @@ Object.assign(Compose,{
 
 // ---------- Pannello dei segni: si allarga e si allunga con la maniglia, simboli più piccoli, scorre bene ----------
 Anno.stampFit=function(p){
-  const S=ST.settings; p.style.setProperty('--cell',[46,58,74][S.spDen??0]+'px');
+  const S=ST.settings; const base=[46,58,74][S.spDen??0]; const cell=S.spW?Math.max(base,Math.min(150,Math.round((S.spW-24)/5.1)-4)):base; p.style.setProperty('--cell',cell+'px');
   p.style.width=S.spW?S.spW+'px':''; p.style.height=S.spH?S.spH+'px':'';
   p.classList.toggle('sized',!!S.spH);
   const h=p.querySelector('#spRs'); if(!h) return;
   h.classList.toggle('left',!!this.stampRight);
   h.onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId);
     const r=p.getBoundingClientRect(), x0=e.clientX, y0=e.clientY, w0=r.width, h0=r.height, right=!!this.stampRight;
-    const mv=ev=>{ const w=clamp(w0+(ev.clientX-x0)*(right?-1:1),260,innerWidth-16), hh=clamp(h0+(ev.clientY-y0),240,innerHeight-r.top-12); p.style.width=w+'px'; p.style.height=hh+'px'; p.classList.add('sized'); S.spW=Math.round(w); S.spH=Math.round(hh); };
+    const mv=ev=>{ const w=clamp(w0+(ev.clientX-x0)*(right?-1:1),260,innerWidth-16), hh=clamp(h0+(ev.clientY-y0),240,innerHeight-r.top-12); p.style.width=w+'px'; p.style.height=hh+'px'; p.classList.add('sized'); S.spW=Math.round(w); S.spH=Math.round(hh); p.style.setProperty('--cell',Math.max([46,58,74][S.spDen??0],Math.min(150,Math.round((w-24)/5.1)-4))+'px'); };
     const up=()=>{ h.removeEventListener('pointermove',mv); h.removeEventListener('pointerup',up); h.removeEventListener('pointercancel',up); saveSettings(); };
     h.addEventListener('pointermove',mv); h.addEventListener('pointerup',up); h.addEventListener('pointercancel',up); };
-  h.ondblclick=()=>{ delete S.spW; delete S.spH; p.style.width=''; p.style.height=''; p.classList.remove('sized'); saveSettings(); toast('Misura automatica',900); };
+  h.ondblclick=()=>{ delete S.spW; delete S.spH; p.style.width=''; p.style.height=''; p.classList.remove('sized'); this.stampFit(p); saveSettings(); toast('Misura automatica',900); };
   const d=p.querySelector('#spDen'); if(d) d.onclick=()=>{ S.spDen=((S.spDen??0)+1)%3; saveSettings(); this.stampFit(p); toast(['Simboli piccoli','Simboli medi','Simboli grandi'][S.spDen],900); };
 };
 
@@ -7707,15 +7726,25 @@ showSearchPop=function(el){
     el.addEventListener('pointerup',up,true); el.addEventListener('pointercancel',up,true);
     el.addEventListener('click',e=>{ if(el.classList.contains('pinching')){ e.stopPropagation(); e.preventDefault(); } },true);
   }
+  const joined=()=>{ try{ return !!ST.settings.annoJoin; }catch(e){ return false; } };
+  function applyJoin(){
+    const j=joined(); document.body.classList.toggle('annoJoin',j);
+    const btn=document.getElementById('annoJoinBtn'); if(btn) btn.classList.toggle('on',j);
+    if(j){ if(tools.parentNode!==bar) bar.appendChild(tools); panels().forEach(el=>{ el.classList.remove('v','r','drg'); }); }
+    else if(tools.previousElementSibling!==bar) bar.after(tools);
+    setup();
+  }
   function setup(){
+    if(joined()){ document.body.classList.add('annoJoin'); return; }
     tools.classList.toggle('locked',!unlocked());
     const ps=panels(); if(!ps.some(p=>pos[kOf(p)])||!unlocked()) fitScale();
     ps.forEach(el=>{ grip(el); if(!el.dataset.pn){ el.dataset.pn=1; pinch(el); } place(el); });
     if(ps.length>1&&unlocked()&&ps.every(p=>pos[kOf(p)])) settle(ps[1]);
   }
-  window.AnnoBars={ refresh:setup, reset(){ pos={}; save(); setup(); } };
+  window.AnnoBars={ refresh:setup, applyJoin, reset(){ pos={}; save(); setup(); } };
   const o=Anno.buildBar; Anno.buildBar=function(){ const r=o.apply(this,arguments); setup(); return r; };
   new MutationObserver(()=>{ if(bar.classList.contains('open')) setup(); }).observe(bar,{attributes:true,attributeFilter:['class']});
+  if(joined()) setTimeout(applyJoin,0);
   addEventListener('resize',setup); addEventListener('orientationchange',()=>setTimeout(setup,200));
 })();
 

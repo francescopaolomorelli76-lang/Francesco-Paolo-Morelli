@@ -115,14 +115,24 @@
     el.addEventListener('pointerup',up,true); el.addEventListener('pointercancel',up,true);
     el.addEventListener('click',e=>{ if(el.classList.contains('pinching')){ e.stopPropagation(); e.preventDefault(); } },true);
   }
+  const joined=()=>{ try{ return !!ST.settings.annoJoin; }catch(e){ return false; } };
+  function applyJoin(){
+    const j=joined(); document.body.classList.toggle('annoJoin',j);
+    const btn=document.getElementById('annoJoinBtn'); if(btn) btn.classList.toggle('on',j);
+    if(j){ if(tools.parentNode!==bar) bar.appendChild(tools); panels().forEach(el=>{ el.classList.remove('v','r','drg'); }); }
+    else if(tools.previousElementSibling!==bar) bar.after(tools);
+    setup();
+  }
   function setup(){
+    if(joined()){ document.body.classList.add('annoJoin'); return; }
     tools.classList.toggle('locked',!unlocked());
     const ps=panels(); if(!ps.some(p=>pos[kOf(p)])||!unlocked()) fitScale();
     ps.forEach(el=>{ grip(el); if(!el.dataset.pn){ el.dataset.pn=1; pinch(el); } place(el); });
     if(ps.length>1&&unlocked()&&ps.every(p=>pos[kOf(p)])) settle(ps[1]);
   }
-  window.AnnoBars={ refresh:setup, reset(){ pos={}; save(); setup(); } };
+  window.AnnoBars={ refresh:setup, applyJoin, reset(){ pos={}; save(); setup(); } };
   const o=Anno.buildBar; Anno.buildBar=function(){ const r=o.apply(this,arguments); setup(); return r; };
   new MutationObserver(()=>{ if(bar.classList.contains('open')) setup(); }).observe(bar,{attributes:true,attributeFilter:['class']});
+  if(joined()) setTimeout(applyJoin,0);
   addEventListener('resize',setup); addEventListener('orientationchange',()=>setTimeout(setup,200));
 })();

@@ -2,17 +2,17 @@
 
 // ---------- Pannello dei segni: si allarga e si allunga con la maniglia, simboli più piccoli, scorre bene ----------
 Anno.stampFit=function(p){
-  const S=ST.settings; p.style.setProperty('--cell',[46,58,74][S.spDen??0]+'px');
+  const S=ST.settings; const base=[46,58,74][S.spDen??0]; const cell=S.spW?Math.max(base,Math.min(150,Math.round((S.spW-24)/5.1)-4)):base; p.style.setProperty('--cell',cell+'px');
   p.style.width=S.spW?S.spW+'px':''; p.style.height=S.spH?S.spH+'px':'';
   p.classList.toggle('sized',!!S.spH);
   const h=p.querySelector('#spRs'); if(!h) return;
   h.classList.toggle('left',!!this.stampRight);
   h.onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId);
     const r=p.getBoundingClientRect(), x0=e.clientX, y0=e.clientY, w0=r.width, h0=r.height, right=!!this.stampRight;
-    const mv=ev=>{ const w=clamp(w0+(ev.clientX-x0)*(right?-1:1),260,innerWidth-16), hh=clamp(h0+(ev.clientY-y0),240,innerHeight-r.top-12); p.style.width=w+'px'; p.style.height=hh+'px'; p.classList.add('sized'); S.spW=Math.round(w); S.spH=Math.round(hh); };
+    const mv=ev=>{ const w=clamp(w0+(ev.clientX-x0)*(right?-1:1),260,innerWidth-16), hh=clamp(h0+(ev.clientY-y0),240,innerHeight-r.top-12); p.style.width=w+'px'; p.style.height=hh+'px'; p.classList.add('sized'); S.spW=Math.round(w); S.spH=Math.round(hh); p.style.setProperty('--cell',Math.max([46,58,74][S.spDen??0],Math.min(150,Math.round((w-24)/5.1)-4))+'px'); };
     const up=()=>{ h.removeEventListener('pointermove',mv); h.removeEventListener('pointerup',up); h.removeEventListener('pointercancel',up); saveSettings(); };
     h.addEventListener('pointermove',mv); h.addEventListener('pointerup',up); h.addEventListener('pointercancel',up); };
-  h.ondblclick=()=>{ delete S.spW; delete S.spH; p.style.width=''; p.style.height=''; p.classList.remove('sized'); saveSettings(); toast('Misura automatica',900); };
+  h.ondblclick=()=>{ delete S.spW; delete S.spH; p.style.width=''; p.style.height=''; p.classList.remove('sized'); this.stampFit(p); saveSettings(); toast('Misura automatica',900); };
   const d=p.querySelector('#spDen'); if(d) d.onclick=()=>{ S.spDen=((S.spDen??0)+1)%3; saveSettings(); this.stampFit(p); toast(['Simboli piccoli','Simboli medi','Simboli grandi'][S.spDen],900); };
 };
 

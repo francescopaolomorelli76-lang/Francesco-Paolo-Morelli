@@ -316,6 +316,7 @@ const ACTIONS = {
   midi:()=>Midi.connect(),
   gif:()=>{closeSides();Gif.open()},
   zoompad:(el)=>ZoomPad.open(el),
+  link:()=>{ closeSides(); Link.open(); },
   annoJoin:()=>{ ST.settings.annoJoin=!ST.settings.annoJoin; saveSettings(); try{ AnnoBars.applyJoin(); }catch(e){} toast(ST.settings.annoJoin?'Barre unite in alto':'Barre separate e spostabili',1400); },
   fix:(el)=>Fix.open(el),
   annoUndo:()=>Anno.undo(), annoRedo:()=>Anno.redo(),

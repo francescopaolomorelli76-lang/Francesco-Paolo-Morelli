@@ -723,3 +723,7 @@ body.annoJoin #annoTools .presetScroll>*,body.annoJoin #annoTools .toolFixed>*{z
 #annobar.lbl #annoTools .atool::after{content:attr(data-lbl);font-size:9.5px;font-weight:600;letter-spacing:.01em;line-height:1;color:var(--text);opacity:.9;white-space:nowrap}
 #annobar.lbl #annoTools .toolFixed .atool{height:60px!important;width:54px!important}
 #annoJoinBtn.on{background:rgba(214,168,78,.3);box-shadow:inset 0 0 0 1.5px var(--gold)}
+
+/* Collega dispositivi */
+#linkChip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 62px);z-index:30;height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(14,12,9,.78);color:var(--text);font:700 13px system-ui,sans-serif;white-space:nowrap}
+#linkChip.on{border-color:var(--gold);color:var(--gold-hi)}

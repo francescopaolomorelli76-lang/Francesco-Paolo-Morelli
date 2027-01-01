@@ -10,7 +10,6 @@ Mozart non ha account, non mostra pubblicità, non usa sistemi di analisi o trac
 - **Funzioni che usano Internet, solo quando le avvii tu**: ricerca di GIF, traduzione e schede dei compositori (Wikipedia). Il sito contattato riceve i normali dati tecnici di una richiesta (per esempio l'indirizzo IP) e tratta i dati secondo la propria informativa. Mozart non invia il contenuto dei tuoi spartiti.
 - **Scrivici**: apre l'app Mail con un messaggio che scrivi e confermi tu; le informazioni tecniche sono facoltative e non contengono titoli, testi o annotazioni.
 - **Registro diagnostico**: elenco di errori salvato solo sul dispositivo; lo invii solo se vuoi.
-- **Protezione schermate**: Mozart oscura screenshot e registrazioni dello schermo (si disattiva dalle Impostazioni).
 - Non raccogliamo dati di minori né di altri utenti, non vendiamo né condividiamo dati, non usiamo i tuoi contenuti per addestrare sistemi di intelligenza artificiale.
 - **Cancellazione**: elimina l'app per cancellare tutti i dati locali.
 Richieste: fpm@fpmwebdesigntech.it

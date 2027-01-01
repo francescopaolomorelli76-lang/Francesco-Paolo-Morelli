@@ -193,6 +193,7 @@ function updateChrome(){
   const sc=ST.cur;
   $('#titleText').innerHTML = sc? `<b>${esc(sc.title)}</b><span>, p. ${ST.page+1} di ${sc.pages}</span>` : '<b>Mozart</b>';
   $('#pageNum').textContent = sc? `${ST.page+1} / ${sc.pages}` : '–';
+  { const ap=$('#anPg'); if(ap) ap.textContent = sc? `${ST.page+1} / ${sc.pages}` : '–'; }
   $('#annoTitle').innerHTML = `Pagina ${ST.page+1} <span>(${esc(Anno.layers[Anno.layer]?.name||'Livello 1')})</span>`;
   buildScrub();
   $('#setlistNav').classList.toggle('on', !!ST.activeSetlist);
@@ -315,6 +316,7 @@ const ACTIONS = {
   midi:()=>Midi.connect(),
   gif:()=>{closeSides();Gif.open()},
   zoompad:(el)=>ZoomPad.open(el),
+  annoJoin:()=>{ ST.settings.annoJoin=!ST.settings.annoJoin; saveSettings(); try{ AnnoBars.applyJoin(); }catch(e){} toast(ST.settings.annoJoin?'Barre unite in alto':'Barre separate e spostabili',1400); },
   fix:(el)=>Fix.open(el),
   annoUndo:()=>Anno.undo(), annoRedo:()=>Anno.redo(),
   lyr:()=>{closeSides();Lyr.open()},
@@ -441,7 +443,7 @@ function libMenu(el){
     <button class="toolRow" data-m="select">${iconSvg('check')}Seleziona più spartiti</button>
     <button class="toolRow" data-m="import">${iconSvg('file')}Importa PDF</button>
     <button class="toolRow" data-m="scan">${iconSvg('camera')}Scansiona (fotocamera)</button>
-    <button class="toolRow" data-m="web">${iconSvg('file')}Importa dal web</button>
+    <button class="toolRow" data-m="web">${iconSvg('file')}Importa da link</button>
     <button class="toolRow" data-m="crea">${iconSvg('pen')}Crea: scrivi le note</button>
     <button class="toolRow" data-m="dups">${iconSvg('copy')}Trova spartiti doppi</button>
     <button class="toolRow" data-m="tpl">${iconSvg('staff')}Pentagrammata vuota</button>
@@ -538,7 +540,7 @@ function showImportPop(el,above){
     <button class="toolRow" data-m="pdf">${iconSvg('file')}PDF dai File</button>
     <button class="toolRow" data-m="cam">${iconSvg('camera')}Scansione (foto → spartito)</button>
     <button class="toolRow" data-m="img">${iconSvg('image')}Foto dalla libreria</button>
-    <button class="toolRow" data-m="web">${iconSvg('file')}Dal web (link a PDF o foto)</button>
+    <button class="toolRow" data-m="web">${iconSvg('file')}Da un link (PDF o foto)</button>
     <button class="toolRow" data-m="pop">${iconSvg('voice')}Canto pop: testi e accordi</button>
     <div class="eyebrow" style="padding:12px 10px 4px">Aggiungi spartiti</div>
     <button class="toolRow" data-m="crea">${iconSvg('pen')}<b>Crea</b>&nbsp;· scrivi le note</button>
@@ -569,17 +571,20 @@ function showSettings(){
   const s=ST.settings;
   const m2=modal('Impostazioni',`
     ${switchRow('setAuto','Riconosci Apple Pencil da sola',s.autoPencil!==false,'Appena usi la Pencil: Pencil per scrivere, dito per sfogliare e ingrandire, il palmo appoggiato non lascia segni.')}
+    <div class="sl"><span>Sensibilità della penna (Apple Pencil e penna Android)<em id="psv">${(s.penSens||1.6).toFixed(1)}</em></span><input type="range" id="setPs" min="10" max="30" step="1" value="${Math.round((s.penSens||1.6)*10)}" style="--v:${((s.penSens||1.6)*10-10)/20*100}%"></div>
     ${switchRow('setPencil','Disegna solo con Apple Pencil',s.pencilOnly,'Sempre: con il dito sfogli le pagine anche mentre annoti.')}
     <div class="field"><label>Cambio pagina</label><div class="seg" id="setTurn">${[['curl','Pagina che gira'],['slide','Scorrimento'],['none','Istantaneo']].map(([k,l])=>`<button data-k="${k}" class="${(s.turnAnim===false?'none':(s.turnStyle||'curl'))===k?'on':''}">${l}</button>`).join('')}</div></div>
     <div><button class="ghostBtn" id="setFs">${iconSvg('expand')}Tutto schermo</button></div>
     ${switchRow('setNight','Modalità notte',s.night,'Pagina scura e note chiare, per il palco buio.')}
     ${switchRow('setZones','Tocca ai lati per girare pagina',s.tapZones,'Sinistra: indietro · destra: avanti · centro: barre.')}
     <div class="field"><label>Dimensione di pannelli e finestre (anche pizzicando con due dita)</label><div class="seg" id="setUiz">${[[.8,'Piccola'],[1,'Normale'],[1.2,'Grande'],[1.45,'Molto grande']].map(([v,l])=>`<button data-z="${v}" class="${Math.abs((s.uiz||1)-v)<.04?'on':''}">${l}</button>`).join('')}</div></div>
-    ${window.MozartNative&&MozartNative.setSecure?switchRow('setSecure','Proteggi le schermate',true,'Blocca screenshot e registrazione dello schermo: nelle immagini Mozart appare nero.'):''}
     <div class="toolRow" style="width:100%"><span style="flex:1"><b>Registro diagnostico</b><br><small style="color:var(--muted)">Errori registrati su questo dispositivo, da inviare solo se vuoi</small></span><button class="ghostBtn" id="setDiag">Apri</button></div>
     <div class="eyebrow" style="margin-top:6px">Barra di Annota</div>
-    <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.86)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.86)*100)}" style="--v:${((s.annoBarA??.86)*100-30)/70*100}%"></div>
+    <div class="sl"><span>Scurezza della barra (più scura = si legge meglio)<em id="abv">${Math.round((s.annoBarA??.5)*100)}%</em></span><input type="range" id="setAb" min="30" max="100" step="2" value="${Math.round((s.annoBarA??.5)*100)}" style="--v:${((s.annoBarA??.5)*100-30)/70*100}%"></div>
     ${switchRow('setLbl','Nome sotto ogni icona',s.annoLabels!==false,'Così le funzioni si capiscono al volo.')}
+    ${switchRow('setMv','Barre spostabili e rimpicciolibili',s.annoMove!==false,'Trascina la maniglia dorata per spostarle (anche ai lati); dopo lo spostamento si allineano senza sovrapporsi. Spento: restano ferme in alto.')}
+    ${switchRow('setJoin','Barre unite in alto',!!s.annoJoin,'Le due barre di Annota diventano una sola banda allineata sotto la barra in alto. Spento: barre separate e spostabili.')}
+    <div class="toolRow" style="width:100%"><span style="flex:1"><b>Rimetti le barre al loro posto</b></span><button class="ghostBtn" id="setMvReset">Ripristina</button></div>
     ${switchRow('setGuide','Spiega i pulsanti quando apri Annota',s.annoGuide!==false,'Compare le prime volte; il punto interrogativo nella barra la richiama sempre.')}
     <div class="sl"><span>Durata della pressione sui bordi<em id="lpv">${s.longPress} ms</em></span><input type="range" id="setLp" min="250" max="1000" step="50" value="${s.longPress}" style="--v:${(s.longPress-250)/7.5}%"></div>
     <div class="hint">Tieni premuto sul <b>bordo alto</b> per la barra superiore, sul <b>bordo basso</b> per le pagine, a <b>sinistra</b> per la libreria e a <b>destra</b> per gli attrezzi.</div>`,
@@ -589,9 +594,9 @@ function showSettings(){
   $('#setUiz').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;UIZoom.apply(+b.dataset.z);saveSettings();$$('#setUiz button').forEach(x=>x.classList.toggle('on',x===b))};
   $('#setTurn').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;s.turnAnim=k!=='none';if(k!=='none')s.turnStyle=k;saveSettings();$$('#setTurn button').forEach(x=>x.classList.toggle('on',x===b))};
   $('#setFs').onclick=()=>{closeLayers();FS.toggle()}; tg('setNight','night',()=>document.body.classList.toggle('night',s.night)); tg('setZones','tapZones');
+  const ps=$('#setPs'); ps.oninput=()=>{ s.penSens=+ps.value/10; $('#psv').textContent=s.penSens.toFixed(1); ps.style.setProperty('--v',(ps.value-10)/20*100+'%'); saveSettings(); };
   const ab=$('#setAb'); ab.oninput=()=>{ s.annoBarA=+ab.value/100; $('#abv').textContent=ab.value+'%'; ab.style.setProperty('--v',(ab.value-30)/70*100+'%'); saveSettings(); try{ Anno.labelBar(); }catch(e){} };
-  s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide');
-  const sb=$('#setSecure'); if(sb){ MozartNative.getSecure().then(v=>{ sb.classList.toggle('on',!!v); sb.setAttribute('aria-checked',!!v); }).catch(()=>{}); sb.onclick=()=>{ const on=!sb.classList.contains('on'); MozartNative.setSecure(on).then(v=>{ sb.classList.toggle('on',!!v); sb.setAttribute('aria-checked',!!v); toast(v?'Screenshot e registrazione bloccati':'Protezione schermate disattivata',2600); }); }; }
+  s.annoLabels=s.annoLabels!==false; s.annoGuide=s.annoGuide!==false; tg('setLbl','annoLabels',()=>{ try{ Anno.labelBar(); }catch(e){} }); tg('setGuide','annoGuide'); s.annoMove=s.annoMove!==false; tg('setJoin','annoJoin',()=>{ try{ AnnoBars.applyJoin(); }catch(e){} }); tg('setMv','annoMove',()=>{ try{ AnnoBars.refresh(); }catch(e){} }); $('#setMvReset').onclick=()=>{ try{ AnnoBars.reset(); toast('Barre rimesse al loro posto'); }catch(e){} };
   $('#setDiag').onclick=()=>Diag.open();
   const lp=$('#setLp'); lp.oninput=()=>{s.longPress=+lp.value;$('#lpv').textContent=lp.value+' ms';lp.style.setProperty('--v',((lp.value-250)/7.5)+'%');saveSettings()};
   m2.querySelector('[data-ok]').onclick=closeLayers;
@@ -615,11 +620,27 @@ function showBackup(){
     <div class="hint">Vieni da forScore? Apri qui il suo backup o archivio <b>.4sb</b>: Mozart importa spartiti, titoli, compositori, etichette e setlist.</div>
     <div><button class="goldBtn" id="bkFs">${iconSvg('backup')}Apri backup forScore (.4sb)</button></div><div id="bkOut"></div>`);
   $('#bkFs').onclick=()=>{closeLayers();FS4.pick()};
-  $('#bkSave').onclick=async()=>{busy('Preparo il backup…');const data={v:1,setlists:ST.setlists,scores:[]};
-    for(const s of ST.scores){const {_bytes,bytes:_b,...meta}=s;const bytes=await getBytes(s);let b64='';const u8=new Uint8Array(bytes);for(let i=0;i<u8.length;i+=32768)b64+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));data.scores.push({...meta,pdf:btoa(b64),ann:await DB.get('ann:'+s.id)})}
-    busy();offerDownload(new Blob([JSON.stringify(data)],{type:'application/json'}),`Mozart-backup-${new Date().toISOString().slice(0,10)}.json`,$('#bkOut'))};
-  $('#bkLoad').onclick=()=>{const f=$('#fileBackup');f.value='';f.onchange=async()=>{const file=f.files[0];if(!file)return;Conflict.reset();busy('Ripristino…');try{const data=JSON.parse(await file.text());for(const s of data.scores){const bin=atob(s.pdf);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const {pdf,ann,...meta}=s;const sc={...meta,size:u8.byteLength};const ex=ST.scores.find(x=>x.id===sc.id||normName(x.file||x.title)===normName(sc.file||sc.title));let mode='new';if(ex){busy();mode=await Conflict.ask(ex.title);busy('Ripristino…');}if(mode==='skip')continue;if(mode==='replace'){Object.assign(ex,{...meta,id:ex.id,size:u8.byteLength});await DB.set('pdf:'+ex.id,u8.buffer);await DB.putScore(ex);if(ann)await DB.set('ann:'+ex.id,ann);continue;}if(mode==='both')sc.id=uid();await DB.set('pdf:'+sc.id,u8.buffer);ST.scores.push(sc);await DB.putScore(sc);if(ann)await DB.set('ann:'+sc.id,ann)}
-      for(const sl of data.setlists||[]) if(!ST.setlists.some(x=>x.id===sl.id)) ST.setlists.push(sl); saveSetlists(); busy(); closeLayers(); renderLibrary(); toast('Backup ripristinato')}catch(e){busy();toast('File di backup non valido')}};f.click()};
+  $('#bkSave').onclick=async()=>{ const out=$('#bkOut'); const name=`Mozart-backup-${new Date().toISOString().slice(0,10)}.json`;
+    if(!ST.scores.length){ out.innerHTML='<div class="hint" style="color:var(--danger)"><b>La libreria è vuota:</b> non c\'è niente da salvare. Nessun backup creato.</div>'; return; }
+    busy('Preparo il backup…');
+    try{
+      const parts=['{"v":1,"setlists":'+JSON.stringify(ST.setlists)+',"scores":['], failed=[]; let n=0;
+      for(const s of ST.scores){
+        try{ const {_bytes,bytes:_b,...meta}=s; const bytes=await getBytes(s); if(!bytes||!(bytes.byteLength>0)) throw new Error('PDF vuoto');
+          let b64=''; const u8=new Uint8Array(bytes); for(let i=0;i<u8.length;i+=32768) b64+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));
+          parts.push((n?',':'')+JSON.stringify({...meta,pdf:btoa(b64),ann:await DB.get('ann:'+s.id)})); n++;
+        }catch(e){ failed.push(s.title||s.file||'?'); } }
+      parts.push(']}');
+      const blob=new Blob(parts,{type:'application/json'});
+      busy();
+      if(!n||blob.size<200){ out.innerHTML='<div class="hint" style="color:var(--danger)"><b>Backup non creato:</b> non sono riuscito a leggere nessuno spartito. Chiudi le altre app e riprova.</div>'; return; }
+      const mb=(blob.size/1048576).toFixed(1);
+      out.innerHTML=`<div class="hint"><b>Backup pronto: ${n} ${n===1?'spartito':'spartiti'}, ${mb} MB.</b> Dopo averlo salvato, controlla in File che pesi circa ${mb} MB (non 0 KB).${failed.length?` <span style="color:var(--danger)">Non ho potuto includere ${failed.length}: ${esc(failed.slice(0,5).join(', '))}.</span>`:''}</div><div id="bkGo" style="margin-top:8px"></div>`;
+      offerDownload(blob,name,$('#bkGo'));
+    }catch(e){ busy(); out.innerHTML=`<div class="hint" style="color:var(--danger)"><b>Backup non riuscito:</b> ${esc(e.message||String(e))}. Chiudi le altre app e riprova.</div>`; }
+  };
+  $('#bkLoad').onclick=()=>{const f=$('#fileBackup');f.value='';f.onchange=async()=>{const file=f.files[0];if(!file)return;Conflict.reset();busy('Ripristino…');try{const txt=await file.text();if(!txt.trim()){busy();toast('Il file è vuoto (0 KB): non contiene nessun backup',4200);return}const data=JSON.parse(txt);let ok=0;if(!Array.isArray(data.scores)||!data.scores.length){busy();toast('Nel file non ci sono spartiti',4200);return}for(const s of data.scores){const bin=atob(s.pdf);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const {pdf,ann,...meta}=s;const sc={...meta,size:u8.byteLength};const ex=ST.scores.find(x=>x.id===sc.id||normName(x.file||x.title)===normName(sc.file||sc.title));let mode='new';if(ex){busy();mode=await Conflict.ask(ex.title);busy('Ripristino…');}if(mode==='skip')continue;if(mode==='replace'){Object.assign(ex,{...meta,id:ex.id,size:u8.byteLength});await DB.set('pdf:'+ex.id,u8.buffer);await DB.putScore(ex);if(ann)await DB.set('ann:'+ex.id,ann);ok++;continue;}if(mode==='both')sc.id=uid();await DB.set('pdf:'+sc.id,u8.buffer);ST.scores.push(sc);await DB.putScore(sc);if(ann)await DB.set('ann:'+sc.id,ann);ok++}
+      for(const sl of data.setlists||[]) if(!ST.setlists.some(x=>x.id===sl.id)) ST.setlists.push(sl); saveSetlists(); busy(); closeLayers(); renderLibrary(); toast(`Ripristinati ${ok} ${ok===1?'spartito':'spartiti'} su ${data.scores.length}`,3800)}catch(e){busy();toast('File di backup non valido')}};f.click()};
 }
 function offerDownload(blob,name,where){
   const url=URL.createObjectURL(blob);

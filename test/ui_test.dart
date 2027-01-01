@@ -231,7 +231,7 @@ void main() {
     });
     await tester.pump();
     expect(find.text('FPM web designer'), findsOneWidget);
-    expect(find.textContaining('© 2026 FPM web designer'), findsOneWidget);
+    expect(find.textContaining('FPM WebDesignTech © 2027'), findsOneWidget);
     expect(find.textContaining('Tutti i diritti riservati'), findsOneWidget);
     await _shot(tester, find.byType(InfoScreen), 'info');
   });

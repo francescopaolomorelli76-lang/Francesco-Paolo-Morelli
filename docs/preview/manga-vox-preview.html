@@ -242,7 +242,7 @@ $('c-me').onclick=pickMine;$('c-scan').onclick=pickMine;
 $('m-talk').onclick=()=>{S.mode='talk';render()};$('m-scan').onclick=()=>{S.mode='scan';render()};
 
 /* ───── Opzioni ───── */
-function info(){sheet(`<h3>INFO</h3><div class="scroll"><div class="gold"><img src="media/fpm.png" alt=""><div style="font-size:13px;color:#BFA36A;margin-top:8px">Progettata e realizzata da</div><div style="font-size:22px;font-weight:900">FPM web designer</div><hr style="border-color:#D6AA5A66"><div style="font-weight:800">© 2026 FPM web designer<br>Tutti i diritti riservati.</div></div></div>`)}
+function info(){sheet(`<h3>INFO</h3><div class="scroll"><div class="gold"><img src="media/fpm.png" alt=""><div style="font-size:13px;color:#BFA36A;margin-top:8px">Progettata e realizzata da</div><div style="font-size:22px;font-weight:900">FPM web designer</div><hr style="border-color:#D6AA5A66"><div style="font-weight:800;font-size:13px;line-height:1.4">Aggiornamento e integrazione a cura di<br>FPM WebDesignTech © 2027.<br>Tutti i diritti riservati sulle modifiche originali, nei limiti delle licenze dei componenti utilizzati.<br>“Manga Vox”</div></div></div>`)}
 $('fpm').onclick=info;$('logo').onclick=info;
 $('opt').onclick=()=>{
   const list=LANGS.slice().sort((a,b)=>a.it.localeCompare(b.it,'it'));

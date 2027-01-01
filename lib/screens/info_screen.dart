@@ -78,7 +78,9 @@ class InfoScreen extends StatelessWidget {
                 const Divider(color: Color(0x66D6AA5A), height: 1),
                 const SizedBox(height: 14),
                 const Text(
-                  '© 2026 FPM web designer\nTutti i diritti riservati.',
+                  'Aggiornamento e integrazione a cura di\nFPM WebDesignTech © 2027.\n'
+                  'Tutti i diritti riservati sulle modifiche originali, nei limiti delle licenze dei componenti utilizzati.\n'
+                  '“Manga Vox”',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFFE9C77B), fontSize: 15, fontWeight: FontWeight.w800, height: 1.4),
                 ),
@@ -95,7 +97,7 @@ class InfoScreen extends StatelessWidget {
                 context: context,
                 applicationName: 'Manga Vox',
                 applicationVersion: kAppVersion,
-                applicationLegalese: '© 2026 FPM web designer. Tutti i diritti riservati.',
+                applicationLegalese: 'Aggiornamento e integrazione a cura di FPM WebDesignTech © 2027. Tutti i diritti riservati sulle modifiche originali, nei limiti delle licenze dei componenti utilizzati. “Manga Vox”',
               ),
             ),
           ),

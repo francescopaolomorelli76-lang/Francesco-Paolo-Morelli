@@ -126,7 +126,7 @@ La fotocamera e il microfono vanno provati su un **telefono vero**: l'emulatore 
 - Descrizione breve: *Traduttore vocale e scanner di testo offline in stile fumetto: italiano, inglese, tedesco, francese, russo e cinese.*
 
 ## Crediti
-Progettata e realizzata da **FPM web designer** · © 2026 FPM web designer. Tutti i diritti riservati.
+Progettata e realizzata da **FPM web designer** · Aggiornamento e integrazione a cura di FPM WebDesignTech © 2027. Tutti i diritti riservati sulle modifiche originali, nei limiti delle licenze dei componenti utilizzati. “Manga Vox”
 Nell'app: tocca il titolo MANGA VOX o il medaglione FPM per aprire la pagina **Info**.
 
 ## Licenze
